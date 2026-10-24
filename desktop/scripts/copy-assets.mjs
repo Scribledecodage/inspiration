@@ -28,6 +28,8 @@ const target = join(here, 'public');
 const MAX_WIDTH = {
   'LogoSite.png': 256,
   'Logo192.png': 192,
+  'Logo titre.png': 64,
+  'Logotitre.png': 64,
   '404.png': 512,
   'Avatar femme.png': 256,
   'Avatar homme.png': 256,

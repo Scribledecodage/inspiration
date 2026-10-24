@@ -7,7 +7,7 @@ import { useWindow } from '@lib/context/window-context';
 import { useModal } from '@lib/hooks/useModal';
 import { Modal } from '@components/modal/modal';
 import { Input } from '@components/input/input';
-import { SiteLogo } from '@components/common/site-logo';
+import { NextImage } from '@components/ui/next-image';
 import { BottomNavIcon } from '@components/common/bottom-nav-icon';
 import { Button } from '@components/ui/button';
 import { SidebarLink } from './sidebar-link';
@@ -248,10 +248,13 @@ export function Sidebar(): JSX.Element {
                            focus-visible:bg-accent-blue/10 focus-visible:!ring-accent-blue/80
                            dark:text-twitter-icon dark:hover:bg-dark-primary/10'
               >
-                <SiteLogo size={28} />
-                <span className='hidden text-[1.25rem] leading-tight text-light-primary dark:text-dark-primary xl:block'>
-                  Inspiration
-                </span>
+                <NextImage
+                  src='/Logotitre.png'
+                  alt='Inspiration'
+                  width={42}
+                  height={28}
+                  imgClassName='object-contain dark:invert'
+                />
               </a>
             </Link>
           </h1>
