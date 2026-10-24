@@ -251,9 +251,9 @@ export function Sidebar(): JSX.Element {
                 <NextImage
                   src='/Logotitre.png'
                   alt='Inspiration'
-                  width={42}
-                  height={28}
-                  imgClassName='object-contain dark:invert'
+                  width={64}
+                  height={43}
+                  imgClassName='object-contain dark:brightness-0 dark:invert'
                 />
               </a>
             </Link>
