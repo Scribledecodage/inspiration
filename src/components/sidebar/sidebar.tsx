@@ -7,7 +7,7 @@ import { useWindow } from '@lib/context/window-context';
 import { useModal } from '@lib/hooks/useModal';
 import { Modal } from '@components/modal/modal';
 import { Input } from '@components/input/input';
-import { NextImage } from '@components/ui/next-image';
+import { SiteLogo } from '@components/common/site-logo';
 import { BottomNavIcon } from '@components/common/bottom-nav-icon';
 import { Button } from '@components/ui/button';
 import { SidebarLink } from './sidebar-link';
@@ -248,25 +248,10 @@ export function Sidebar(): JSX.Element {
                            focus-visible:bg-accent-blue/10 focus-visible:!ring-accent-blue/80
                            dark:text-twitter-icon dark:hover:bg-dark-primary/10'
               >
-                {/* Le logo complet (icône + mot), recadré : sur les écrans
-                    étroits la barre est réduite aux icônes, donc on garde
-                    l'icône seule en dessous de xl. */}
-                <NextImage
-                  src='/Logotitre.png'
-                  alt='Inspiration'
-                  width={128}
-                  height={32}
-                  className='hidden xl:block'
-                  imgClassName='object-contain dark:brightness-0 dark:invert'
-                />
-                <NextImage
-                  src='/LogoSite.png'
-                  alt='Inspiration'
-                  width={28}
-                  height={28}
-                  className='xl:hidden'
-                  imgClassName='object-contain'
-                />
+                <SiteLogo size={28} />
+                <span className='hidden text-[1.25rem] leading-tight text-light-primary dark:text-dark-primary xl:block'>
+                  Inspiration
+                </span>
               </a>
             </Link>
           </h1>
