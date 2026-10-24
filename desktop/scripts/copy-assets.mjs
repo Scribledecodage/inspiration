@@ -29,7 +29,7 @@ const MAX_WIDTH = {
   'LogoSite.png': 256,
   'Logo192.png': 192,
   'Logo titre.png': 64,
-  'Logotitre.png': 128,
+  'Logotitre.png': 256,
   '404.png': 512,
   'Avatar femme.png': 256,
   'Avatar homme.png': 256,
