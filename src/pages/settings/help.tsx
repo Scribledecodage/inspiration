@@ -10,7 +10,7 @@ export default function SettingsHelpPage(): JSX.Element {
   return (
     <SettingsShell
       description='Retrouvez les informations utiles sur Inspiration et ses règles de fonctionnement.'
-      seoTitle='Centre d’aide / Réglages / Inspiration'
+      seoTitle='Centre d’aide / Réglages / Netblog'
       title='Centre d’aide'
     >
       <SettingsSection

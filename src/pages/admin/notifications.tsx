@@ -34,7 +34,7 @@ export default function AdminNotifications(): JSX.Element {
   if (!isAdmin) {
     return (
       <MainContainer>
-        <SEO title='Admin / Inspiration' />
+        <SEO title='Admin / Netblog' />
         <p className='p-4 text-sm text-light-secondary dark:text-dark-secondary'>
           Accès réservé.
         </p>
@@ -75,7 +75,7 @@ export default function AdminNotifications(): JSX.Element {
 
   return (
     <MainContainer>
-      <SEO title='Admin Notifications / Inspiration' />
+      <SEO title='Admin Notifications / Netblog' />
       <MainHeader
         useMobileSidebar
         title='Envoyer une notification'

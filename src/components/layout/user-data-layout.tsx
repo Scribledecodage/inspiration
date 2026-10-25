@@ -30,7 +30,7 @@ export function UserDataLayout({ children }: LayoutProps): JSX.Element {
 
   return (
     <UserContextProvider value={{ user, loading }}>
-      {!user && !loading && <SEO title='User not found / Inspiration' />}
+      {!user && !loading && <SEO title='User not found / Netblog' />}
       <MainContainer>
         <MainHeader useMobileSidebar beforeTitle={<UserHeader />} />
         {children}

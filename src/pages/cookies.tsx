@@ -12,7 +12,7 @@ export default function CookiesPage(): JSX.Element {
   return (
     <MainContainer>
       <SEO
-        title='Cookies et stockage local / Inspiration'
+        title='Cookies et stockage local / Netblog'
         description='Aucun cookie publicitaire : découvrez ce qu’Inspiration stocke réellement dans votre navigateur.'
       />
       <MainHeader

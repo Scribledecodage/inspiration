@@ -9,7 +9,7 @@ export default function SettingsPrivacyPage(): JSX.Element {
   return (
     <SettingsShell
       description='Gérez les informations que vous voyez, partagez et recevez sur Inspiration.'
-      seoTitle='Confidentialité et sécurité / Réglages / Inspiration'
+      seoTitle='Confidentialité et sécurité / Réglages / Netblog'
       title='Confidentialité et sécurité'
     >
       <p className='rounded-xl border border-light-border bg-main-search-background/40 px-4 py-3 text-sm text-light-secondary dark:border-dark-border dark:text-dark-secondary'>

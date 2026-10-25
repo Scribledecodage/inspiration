@@ -108,7 +108,7 @@ export default function SettingsUsernamePage(): JSX.Element {
   return (
     <SettingsShell
       description='Modifiez le nom unique qui permet de vous mentionner et de trouver votre profil.'
-      seoTitle='Renommer / Réglages / Inspiration'
+      seoTitle='Renommer / Réglages / Netblog'
       title='Renommer'
     >
       <SettingsCard

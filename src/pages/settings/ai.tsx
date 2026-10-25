@@ -90,7 +90,7 @@ export default function SettingsAiPage(): JSX.Element {
   return (
     <SettingsShell
       description='Assistant dans la messagerie, traduction des messages et reformulations.'
-      seoTitle='Intelligence artificielle / Réglages / Inspiration'
+      seoTitle='Intelligence artificielle / Réglages / Netblog'
       title='Intelligence artificielle'
     >
       <SettingsCard

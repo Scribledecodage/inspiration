@@ -122,7 +122,7 @@ export default function Discover(): JSX.Element {
 
   return (
     <MainContainer>
-      <SEO title='Découvrir / Inspiration' />
+      <SEO title='Découvrir / Netblog' />
       <MainHeader useMobileSidebar title='Découvrir' />
       <section className='flex flex-col gap-4 p-4'>
         <StatusOwnCard />

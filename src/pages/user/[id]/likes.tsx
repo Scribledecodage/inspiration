@@ -32,7 +32,7 @@ export default function UserLikes(): JSX.Element {
       <SEO
         title={`Publications aimées par ${name as string} (@${
           username as string
-        }) / Inspiration`}
+        }) / Netblog`}
       />
       {!data ? (
         loading ? (

@@ -48,7 +48,7 @@ export default function TweetId(): JSX.Element {
   const pageTitle = tweetData
     ? `${tweetData.user.name} sur Inspiration: "${text ?? ''}${
         images ? ` (${imagesLength} image${isPlural(imagesLength)})` : ''
-      }" / Inspiration`
+      }" / Netblog`
     : null;
 
   return (
@@ -64,7 +64,7 @@ export default function TweetId(): JSX.Element {
           <Loading className='mt-5' />
         ) : !tweetData ? (
           <>
-            <SEO title='Publication introuvable / Inspiration' />
+            <SEO title='Publication introuvable / Netblog' />
             <Error message='Publication introuvable' />
           </>
         ) : (

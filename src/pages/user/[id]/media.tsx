@@ -35,7 +35,7 @@ export default function UserMedia(): JSX.Element {
       <SEO
         title={`Médias publiés par ${name as string} (@${
           username as string
-        }) / Inspiration`}
+        }) / Netblog`}
       />
       {!sortedTweets ? (
         loading ? (

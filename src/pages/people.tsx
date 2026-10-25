@@ -67,7 +67,7 @@ export default function People(): JSX.Element {
 
   return (
     <MainContainer>
-      <SEO title='Personnes / Inspiration' />
+      <SEO title='Personnes / Netblog' />
       <MainHeader
         useActionButton
         useMobileSidebar

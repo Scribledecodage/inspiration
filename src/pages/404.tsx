@@ -22,7 +22,7 @@ export default function NotFound(): JSX.Element {
   return (
     <>
       <SEO
-        title='Page non trouvée / Inspiration'
+        title='Page non trouvée / Netblog'
         description="La page que vous recherchez n'existe pas ou a été déplacée."
         image='/404.png'
       />

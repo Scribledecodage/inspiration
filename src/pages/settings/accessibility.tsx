@@ -12,7 +12,7 @@ export default function SettingsAccessibilityPage(): JSX.Element {
   return (
     <SettingsShell
       description='Adaptez l’affichage, la langue et les options d’accessibilité de votre compte.'
-      seoTitle='Accessibilité, affichage et langues / Réglages / Inspiration'
+      seoTitle='Accessibilité, affichage et langues / Réglages / Netblog'
       title='Accessibilité, affichage et langues'
     >
       <SettingsSection

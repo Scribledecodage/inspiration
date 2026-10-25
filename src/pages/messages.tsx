@@ -943,7 +943,7 @@ export default function MessagesPage(): JSX.Element {
   return (
     <MainContainer className='!max-w-6xl !pb-20 xs:!pb-0'>
       <SEO
-        title='Messagerie / Inspiration'
+        title='Messagerie / Netblog'
         description='Votre espace de messagerie privée sur Inspiration.'
       />
       <MainHeader

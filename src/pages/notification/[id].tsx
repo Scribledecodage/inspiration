@@ -50,7 +50,7 @@ export default function NotificationDetail(): JSX.Element {
 
   return (
     <MainContainer>
-      <SEO title={`${notif?.title ?? 'Notification'} / Inspiration`} />
+      <SEO title={`${notif?.title ?? 'Notification'} / Netblog`} />
       <MainHeader
         useMobileSidebar
         title={notif?.title ?? 'Notification'}

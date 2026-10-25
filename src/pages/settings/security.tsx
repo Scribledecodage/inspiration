@@ -62,7 +62,7 @@ export default function SettingsSecurityPage(): JSX.Element {
   return (
     <SettingsShell
       description='Protégez l’accès à votre compte et vérifiez les informations de connexion.'
-      seoTitle='Mot de passe et sécurité / Réglages / Inspiration'
+      seoTitle='Mot de passe et sécurité / Réglages / Netblog'
       title='Mot de passe et sécurité'
     >
       <ChangePassword user={user} />

@@ -35,7 +35,7 @@ export function SettingsAccount(): JSX.Element {
     <>
       <SettingsShell
         description='Voir et gérer les informations liées à votre compte Inspiration.'
-        seoTitle='Réglages / Inspiration'
+        seoTitle='Réglages / Netblog'
         title='Votre compte'
       >
         <section className='flex items-center gap-4 rounded-xl border border-light-border bg-main-background p-4 dark:border-dark-border xs:p-5'>

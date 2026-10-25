@@ -1,7 +1,7 @@
 import Head from 'next/head';
 import { siteURL } from '@lib/env';
 
-const shareTitle = 'Inspiration — Des idées et des rencontres qui rapprochent';
+const shareTitle = 'Netblog — Des idées et des rencontres qui rapprochent';
 const shareDescription =
   'Découvrez Inspiration : partagez vos idées, échangez autour de vos centres d’intérêt et rapprochez-vous des autres.';
 const siteOrigin = (siteURL || '').replace(/\/+$/, '');

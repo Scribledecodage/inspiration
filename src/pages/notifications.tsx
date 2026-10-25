@@ -365,7 +365,7 @@ export default function Notifications(): JSX.Element {
 
   return (
     <MainContainer className='!max-w-6xl !pb-20 xs:!pb-0'>
-      <SEO title='Notifications / Inspiration' />
+      <SEO title='Notifications / Netblog' />
       <MainHeader
         title='Notifications'
         useMobileSidebar

@@ -8,7 +8,7 @@ export default function Login(): JSX.Element {
   return (
     <div className='grid min-h-screen grid-rows-[minmax(0,1fr),auto] bg-white text-light-primary lg:h-screen lg:min-h-0 lg:overflow-hidden'>
       <SEO
-        title='Inspiration — Des idées et des rencontres qui rapprochent'
+        title='Netblog — Des idées et des rencontres qui rapprochent'
         description='Découvrez Inspiration : partagez vos idées, échangez autour de vos centres d’intérêt et rapprochez-vous des autres.'
         image='/Discussion.jpg'
       />

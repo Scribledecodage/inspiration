@@ -31,7 +31,7 @@ export function UserFollow({ type }: UserFollowProps): JSX.Element {
       <SEO
         title={`${
           type === 'following' ? 'Abonnements de' : 'Abonnés de'
-        } ${name} (@${username}) / Inspiration`}
+        } ${name} (@${username}) / Netblog`}
       />
       <UserCards follow data={data} type={type} loading={loading} />
     </>

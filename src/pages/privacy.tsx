@@ -12,7 +12,7 @@ export default function PrivacyPage(): JSX.Element {
   return (
     <MainContainer>
       <SEO
-        title='Politique de confidentialité / Inspiration'
+        title='Politique de confidentialité / Netblog'
         description='Quelles données Inspiration collecte, pourquoi, où elles sont hébergées et comment exercer vos droits.'
       />
       <MainHeader

@@ -12,7 +12,7 @@ export default function AccessibilityPage(): JSX.Element {
   return (
     <MainContainer>
       <SEO
-        title='Accessibilité / Inspiration'
+        title='Accessibilité / Netblog'
         description='Les mesures d’accessibilité réellement en place sur Inspiration, ses limites connues et comment signaler un obstacle.'
       />
       <MainHeader

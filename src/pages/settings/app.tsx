@@ -72,7 +72,7 @@ export default function SettingsAppPage(): JSX.Element {
   return (
     <SettingsShell
       description='Installez Inspiration sur votre ordinateur : publications, messagerie et notifications, sans quitter votre navigateur.'
-      seoTitle='Télécharger l’application / Réglages / Inspiration'
+      seoTitle='Télécharger l’application / Réglages / Netblog'
       title='Télécharger l’application'
     >
       <SettingsCard

@@ -12,7 +12,7 @@ export default function TermsPage(): JSX.Element {
   return (
     <MainContainer>
       <SEO
-        title='Conditions d’utilisation / Inspiration'
+        title='Conditions d’utilisation / Netblog'
         description='Conditions générales d’utilisation d’Inspiration, réseau social édité par Inspiration Inc.'
       />
       <MainHeader

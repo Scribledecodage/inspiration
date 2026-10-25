@@ -1,4 +1,4 @@
-﻿import { useMemo } from 'react';
+import { useMemo } from 'react';
 import { AnimatePresence, useDragControls } from 'framer-motion';
 import type { Variants } from 'framer-motion';
 import { toast } from 'react-hot-toast';
@@ -69,7 +69,7 @@ export default function Bookmarks(): JSX.Element {
 
   return (
     <MainContainer>
-      <SEO title='Signets / Inspiration' />
+      <SEO title='Signets / Netblog' />
       <Modal
         className='flex items-end justify-center p-0 xs:items-center xs:p-4'
         modalAnimation={sheetAnimation}

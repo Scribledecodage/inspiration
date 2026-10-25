@@ -1,4 +1,4 @@
-﻿import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { where, orderBy } from 'firebase/firestore';
 import { useWindow } from '@lib/context/window-context';
 import { useInfiniteScroll } from '@lib/hooks/useInfiniteScroll';
@@ -40,7 +40,7 @@ export default function Home(): JSX.Element {
   return (
     <MainContainer>
       <SEO
-        title='Accueil / Inspiration'
+        title='Accueil / Netblog'
         description='Découvrez les publications, les tendances et les personnes à suivre sur Inspiration.'
         image='/LogoSite.png'
       />

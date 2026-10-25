@@ -43,7 +43,7 @@ export default function UserWithReplies(): JSX.Element {
       <SEO
         title={`Publications et réponses de ${name as string} (@${
           username as string
-        }) / Inspiration`}
+        }) / Netblog`}
       />
       {!data ? (
         loading ? (

@@ -11,7 +11,7 @@ export default function SettingsPersonalizationPage(): JSX.Element {
 
   return (
     <>
-      <SEO title='Personnalisation / Réglages / Inspiration' />
+      <SEO title='Personnalisation / Réglages / Netblog' />
       <UserContextProvider value={{ user, loading: false }}>
         <UserEditProfile pageMode />
       </UserContextProvider>
