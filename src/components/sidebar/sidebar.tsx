@@ -13,9 +13,8 @@ import { Button } from '@components/ui/button';
 import { SidebarLink } from './sidebar-link';
 import { MaterialIcon } from '@components/ui/material-icon';
 import { MoreSettings } from './more-settings';
-import { SidebarProfile } from './sidebar-profile';
+import { UserAvatar } from '@components/user/user-avatar';
 import { MobileSidebar } from './mobile-sidebar';
-import { DisplayModal } from '@components/modal/display-modal';
 import type { IconName } from '@components/ui/material-icon';
 import { useCollection } from '@lib/hooks/useCollection';
 import {
@@ -45,7 +44,7 @@ const navLinks: Readonly<NavLink[]> = [
   },
   {
     href: '/trends',
-    linkName: 'Découvrir',
+    linkName: 'Explorer',
     iconName: 'search',
     canBeHidden: true
   },
@@ -56,21 +55,32 @@ const navLinks: Readonly<NavLink[]> = [
   },
   {
     href: '/messages',
-    linkName: 'Messagerie',
-    iconName: 'mail'
+    linkName: 'Discussions',
+    iconName: 'sms'
+  },
+  {
+    href: '/feeds',
+    linkName: "Fils d'actu",
+    iconName: 'tag'
+  },
+  {
+    href: '/lists',
+    linkName: 'Listes',
+    iconName: 'format_list_bulleted'
   },
   {
     href: '/bookmarks',
-    linkName: 'Signets',
-    iconName: 'favorite',
+    linkName: 'Conservés',
+    iconName: 'bookmark',
     canBeHidden: true
-  },
-  {
-    href: '/settings',
-    linkName: 'Réglages',
-    iconName: 'tune'
   }
 ];
+
+const settingsLink: NavLink = {
+  href: '/settings',
+  linkName: 'Paramètres',
+  iconName: 'settings'
+};
 
 const composeSheetAnimation: Variants = {
   initial: { opacity: 0, y: '100%' },
@@ -88,11 +98,6 @@ export function Sidebar(): JSX.Element {
   const { asPath } = useRouter();
 
   const { open, openModal, closeModal } = useModal();
-  const {
-    open: displayOpen,
-    openModal: openDisplayModal,
-    closeModal: closeDisplayModal
-  } = useModal();
   const [composeExpanded, setComposeExpanded] = useState(false);
   const dragControls = useDragControls();
   const barRef = useRef<HTMLDivElement>(null);
@@ -220,15 +225,6 @@ export function Sidebar(): JSX.Element {
           dragControls={dragControls}
         />
       </Modal>
-      <Modal
-        className='flex items-start justify-center !overflow-hidden p-4'
-        modalClassName='my-auto max-h-[calc(100dvh_-_2rem)] max-w-xl bg-main-background w-full p-8 rounded-md
-                       hover-animation overflow-y-auto overscroll-contain'
-        open={displayOpen}
-        closeModal={closeDisplayModal}
-      >
-        <DisplayModal closeModal={closeDisplayModal} />
-      </Modal>
       <div
         className='fixed bottom-3 z-40 mx-3 flex w-[calc(100%-1.5rem)] flex-col
                    justify-between rounded-[2rem] border border-light-border/60
@@ -242,18 +238,34 @@ export function Sidebar(): JSX.Element {
       >
         <section className='flex flex-col justify-center gap-0 xs:items-center xs:gap-2 xl:items-stretch'>
           <h1 className='hidden xs:flex'>
-            <Link href='/home'>
+            <Link href={user ? `/user/${user.username}` : '/home'}>
               <a
-                className='custom-button main-tab flex items-center gap-4 text-accent-blue transition hover:bg-light-primary/10 
+                aria-label={user ? 'Votre profil' : 'Accueil'}
+                className='custom-button main-tab flex items-center gap-4 p-1 transition hover:bg-light-primary/10
                            focus-visible:bg-accent-blue/10 focus-visible:!ring-accent-blue/80
-                           dark:text-twitter-icon dark:hover:bg-dark-primary/10'
+                           dark:hover:bg-dark-primary/10'
               >
-                <SiteLogo size={28} />
+                {user ? (
+                  <UserAvatar
+                    src={user.photoURL}
+                    alt={user.name}
+                    size={44}
+                    gender={user.gender}
+                    shape={user.avatarShape}
+                    frame={user.avatarFrame}
+                  />
+                ) : (
+                  <SiteLogo
+                    size={44}
+                    className='rounded-full'
+                    imgClassName='rounded-full object-cover'
+                  />
+                )}
               </a>
             </Link>
           </h1>
           <nav className='hidden items-center justify-around xs:flex xs:flex-col xs:justify-center xl:block'>
-            {navLinks.map(({ ...linkData }) => (
+            {navLinks.map((linkData) => (
               <SidebarLink
                 {...linkData}
                 badge={
@@ -266,16 +278,15 @@ export function Sidebar(): JSX.Element {
                 key={linkData.href}
               />
             ))}
-            <button
-              type='button'
-              onClick={openDisplayModal}
-              className='custom-button flex gap-4 text-xl transition group-hover:bg-light-primary/10 group-focus-visible:ring-2
-                         group-focus-visible:ring-[#878a8c] dark:group-hover:bg-dark-primary/10 dark:group-focus-visible:ring-white
-                         xl:pr-5'
-            >
-              <MaterialIcon className='h-7 w-7' iconName='appearance' />
-              <p className='hidden xl:block'>Apparence</p>
-            </button>
+            {user && (
+              <SidebarLink
+                href={`/user/${user.username}`}
+                iconName='person'
+                linkName='Profil'
+                username={user.username}
+              />
+            )}
+            <SidebarLink {...settingsLink} />
           </nav>
           <nav
             aria-label='Navigation principale'
@@ -283,9 +294,9 @@ export function Sidebar(): JSX.Element {
           >
             {[
               { href: '/home', label: 'Accueil', iconName: 'home' },
-              { href: '/trends', label: 'Découvrir', iconName: 'search' },
-              { href: '/messages', label: 'Messagerie', iconName: 'mail' },
-              { href: '/bookmarks', label: 'Signets', iconName: 'favorite' }
+              { href: '/trends', label: 'Explorer', iconName: 'search' },
+              { href: '/messages', label: 'Discussions', iconName: 'sms' },
+              { href: '/bookmarks', label: 'Conservés', iconName: 'bookmark' }
             ].map(({ href, label, iconName }) => {
               const active = asPath === href;
               const badge =
@@ -375,11 +386,16 @@ export function Sidebar(): JSX.Element {
                        xs:translate-y-0 xs:hover:bg-main-accent/90 xs:active:bg-main-accent/75 xl:w-11/12'
             onClick={openComposer}
           >
-            <MaterialIcon className='block h-7 w-7 xl:hidden' iconName='add' />
-            <p className='m-0 hidden xl:block'>Publier</p>
+            <MaterialIcon
+              className='block h-7 w-7 xl:hidden'
+              iconName='edit_square'
+            />
+            <span className='m-0 hidden items-center gap-3 xl:flex'>
+              <MaterialIcon className='h-6 w-6' iconName='edit_square' />
+              Nouveau post
+            </span>
           </Button>
         </section>
-        {!isMobile && <SidebarProfile />}
       </div>
     </header>
   );

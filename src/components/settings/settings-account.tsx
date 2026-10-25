@@ -7,6 +7,7 @@ import { getAvatarSrc } from '@lib/media';
 import { getAvatarShapeClass } from '@lib/avatar-shape';
 import { Modal } from '@components/modal/modal';
 import { ActionModal } from '@components/modal/action-modal';
+import { DisplayModal } from '@components/modal/display-modal';
 import { AvatarDecoration } from '@components/user/avatar-frame';
 import { MaterialIcon } from '@components/ui/material-icon';
 import { SettingsRow, SettingsSection, SettingsShell } from './settings-shell';
@@ -18,6 +19,11 @@ export function SettingsAccount(): JSX.Element {
     open: logOutOpen,
     openModal: logOutOpenModal,
     closeModal: logOutCloseModal
+  } = useModal();
+  const {
+    open: displayOpen,
+    openModal: openDisplayModal,
+    closeModal: closeDisplayModal
   } = useModal();
 
   if (!user) return <></>;
@@ -143,6 +149,18 @@ export function SettingsAccount(): JSX.Element {
         </SettingsSection>
 
         <SettingsSection
+          description='Thème, couleur d’accent et transparence de la fenêtre.'
+          title='Apparence'
+        >
+          <SettingsRow
+            description='Clair, sombre, couleur d’accent et verre dépoli'
+            iconName='palette'
+            label='Apparence'
+            onClick={openDisplayModal}
+          />
+        </SettingsSection>
+
+        <SettingsSection
           description='Quittez votre compte sur cet appareil.'
           title='Session'
         >
@@ -170,6 +188,16 @@ export function SettingsAccount(): JSX.Element {
           action={signOut}
           closeModal={logOutCloseModal}
         />
+      </Modal>
+
+      <Modal
+        className='flex items-start justify-center !overflow-hidden p-4'
+        modalClassName='my-auto max-h-[calc(100dvh_-_2rem)] max-w-xl bg-main-background w-full p-8 rounded-md
+                       hover-animation overflow-y-auto overscroll-contain'
+        open={displayOpen}
+        closeModal={closeDisplayModal}
+      >
+        <DisplayModal closeModal={closeDisplayModal} />
       </Modal>
     </>
   );

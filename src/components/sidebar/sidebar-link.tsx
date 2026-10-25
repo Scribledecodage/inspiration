@@ -45,7 +45,7 @@ export function SidebarLink({
              duration-200 group-hover:bg-light-primary/10 group-focus-visible:ring-2 
              group-focus-visible:ring-[#878a8c] dark:group-hover:bg-dark-primary/10 
              dark:group-focus-visible:ring-white xs:p-3 xl:w-full xl:justify-start xl:pl-3 xl:pr-5`,
-            isActive && 'font-bold text-main-accent'
+            isActive && 'font-bold text-light-primary dark:text-dark-primary'
           )}
         >
           <span className='relative inline-flex'>
@@ -77,7 +77,10 @@ export function SidebarLink({
               />
             ) : (
               <MaterialIcon
-                className={cn('h-7 w-7', isActive && 'text-main-accent')}
+                className={cn(
+                  'h-7 w-7',
+                  isActive && 'text-light-primary dark:text-dark-primary'
+                )}
                 iconName={iconName}
                 solid={isActive}
               />

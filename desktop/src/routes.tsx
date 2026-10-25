@@ -26,6 +26,8 @@ import Notifications from '@site/pages/notifications';
 import NotificationPage from '@site/pages/notification/[id]';
 import Messages from '@site/pages/messages';
 import Trends from '@site/pages/trends';
+import Feeds from '@site/pages/feeds';
+import Lists from '@site/pages/lists';
 import Bookmarks from '@site/pages/bookmarks';
 import People from '@site/pages/people';
 import Settings from '@site/pages/settings';
@@ -71,6 +73,8 @@ export const ROUTES: Route[] = [
   },
   { path: '/messages', component: Messages as Route['component'] },
   { path: '/trends', component: Trends as Route['component'] },
+  { path: '/feeds', component: Feeds as Route['component'] },
+  { path: '/lists', component: Lists as Route['component'] },
   { path: '/bookmarks', component: Bookmarks as Route['component'] },
   { path: '/people', component: People as Route['component'] },
   { path: '/search', component: People as Route['component'] },
