@@ -16,6 +16,9 @@ type ModalProps = {
   className?: string;
   modalAnimation?: Variants;
   modalClassName?: string;
+  /** Fond de la fenêtre : transparent pour le menu mobile, qui ne doit pas
+      griser la page derrière lui. */
+  backdropClassName?: string;
   closePanelOnClick?: boolean;
   drag?: boolean | 'x' | 'y';
   dragControls?: DragControls;
@@ -62,13 +65,14 @@ const variants: Variants[] = [
     exit: { opacity: 0 }
   },
   {
-    initial: { opacity: 0, scale: 0.8 },
+    initial: { opacity: 0, scale: 0.92, y: 8 },
     animate: {
       opacity: 1,
       scale: 1,
-      transition: { type: 'spring', duration: 0.5, bounce: 0.4 }
+      y: 0,
+      transition: { type: 'spring', stiffness: 320, damping: 28 }
     },
-    exit: { opacity: 0, scale: 0.8, transition: { duration: 0.15 } }
+    exit: { opacity: 0, scale: 0.92, y: 8, transition: { duration: 0.15 } }
   }
 ];
 
@@ -147,6 +151,7 @@ export function Modal({
   className,
   modalAnimation,
   modalClassName,
+  backdropClassName,
   closePanelOnClick,
   drag,
   dragControls,
@@ -162,6 +167,7 @@ export function Modal({
   closeModal
 }: ModalProps): JSX.Element {
   const panelRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   /* L'état du défilement est capturé pendant le rendu, donc AVANT que la
      bibliothèque ne pose son verrou (les effets ne tournent qu'ensuite). */
@@ -207,6 +213,70 @@ export function Modal({
     closeModal();
   };
 
+  /* Touches directionnelles : elles font défiler le conteneur défilable le
+     plus proche (la fenêtre ou une grille interne), sauf dans les champs de
+     saisie où elles déplacent le curseur. */
+  const handleScrollKeys = (
+    event: React.KeyboardEvent<HTMLDivElement>
+  ): void => {
+    const target = event.target as HTMLElement;
+    const isSingleLineInput = target instanceof HTMLInputElement;
+
+    /* Dans un champ à une ligne, ↑/↓ ne servent à rien au curseur : on les
+       laisse faire défiler la zone. Un champ multiligne garde son
+       comportement natif. */
+    const keys = isSingleLineInput
+      ? ['ArrowDown', 'ArrowUp']
+      : ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'];
+
+    if (!keys.includes(event.key)) return;
+
+    if (target instanceof HTMLTextAreaElement || target.isContentEditable)
+      return;
+
+    let scroller: HTMLElement | null =
+      target === document.body ? panelRef.current : target;
+
+    while (scroller && scroller !== document.body) {
+      const { overflowY } = getComputedStyle(scroller);
+
+      if (
+        /(auto|scroll)/.test(overflowY) &&
+        scroller.scrollHeight > scroller.clientHeight
+      )
+        break;
+
+      scroller = scroller.parentElement;
+    }
+
+    if (!scroller || scroller === document.body) return;
+
+    event.preventDefault();
+
+    const page = scroller.clientHeight * 0.9;
+
+    switch (event.key) {
+      case 'ArrowDown':
+        scroller.scrollTop += 90;
+        break;
+      case 'ArrowUp':
+        scroller.scrollTop -= 90;
+        break;
+      case 'PageDown':
+        scroller.scrollTop += page;
+        break;
+      case 'PageUp':
+        scroller.scrollTop -= page;
+        break;
+      case 'Home':
+        scroller.scrollTop = 0;
+        break;
+      case 'End':
+        scroller.scrollTop = scroller.scrollHeight;
+        break;
+    }
+  };
+
   return (
     <AnimatePresence>
       {open && (
@@ -221,12 +291,15 @@ export function Modal({
           static={closeOnBackdropClick === false}
         >
           <motion.div
-            className='hover-animation fixed inset-0 bg-black/40 dark:bg-[#5B7083]/40'
+            className={cn(
+              'hover-animation fixed inset-0',
+              backdropClassName ?? 'bg-black/40 dark:bg-[#5B7083]/40'
+            )}
             aria-hidden='true'
             {...backdrop}
             /* Le clic sur le fond ferme la fenêtre ; seules celles qui
                doivent rester ouvertes l'ignorent. */
-            onClick={(event) => {
+            onClick={(event): void => {
               event.stopPropagation();
 
               if (closeOnBackdropClick === false) return;
@@ -234,54 +307,62 @@ export function Modal({
               closeModal();
             }}
           />
-          <div
-            className={cn(
-              'fixed inset-0 overflow-y-auto',
-              className ?? 'flex items-center justify-center p-4'
-            )}
-            /* Les événements React remontent l'arbre des composants, même à
+          <div className='fixed inset-0'>
+            <div
+              ref={scrollRef}
+              className={cn(
+                'absolute inset-0 overflow-y-auto',
+                className ?? 'flex items-center justify-center p-4'
+              )}
+              /* Les événements React remontent l'arbre des composants, même à
                travers le portail : sans cela, le clic qui ferme la fenêtre
                atteindrait aussi la publication située derrière et l'ouvrirait.
                On laisse quand même remonter le clic pour les fenêtres qui se
                ferment au clic dehors. */
-            onClick={(event) => {
-              event.stopPropagation();
-            }}
-          >
-            <Dialog.Panel
-              ref={panelRef}
-              className={modalClassName}
-              tabIndex={-1}
-              as={motion.div}
-              drag={drag}
-              dragControls={dragControls}
-              dragListener={dragListener}
-              dragConstraints={
-                /* Vers le haut, la fenêtre est libre de monter sur la distance
+              onClick={(event): void => {
+                event.stopPropagation();
+              }}
+              onKeyDown={handleScrollKeys}
+            >
+              <Dialog.Panel
+                ref={panelRef}
+                className={cn(
+                  'overflow-x-hidden outline-none xs:!rounded-2xl',
+                  modalClassName
+                )}
+                data-modal-panel
+                tabIndex={-1}
+                as={motion.div}
+                drag={drag}
+                dragControls={dragControls}
+                dragListener={dragListener}
+                dragConstraints={
+                  /* Vers le haut, la fenêtre est libre de monter sur la distance
                    indiquée ; vers le bas, elle n'a pas de limite (c'est elle
                    qui permet de fermer la fenêtre en la tirant vers le bas). */
-                drag === 'y' ? { top: -(dragUp ?? 0) } : dragConstraints
-              }
-              dragElastic={
-                drag === 'y'
-                  ? { top: dragUp ? 0.2 : 0, bottom: 0.5 }
-                  : dragElastic
-              }
-              dragMomentum={dragMomentum}
-              dragSnapToOrigin={dragSnapToOrigin ?? Boolean(drag)}
-              onDragEnd={onDragEnd}
-              onDrag={onDrag}
-              {...(modalAnimation ?? modal)}
-              onClick={closePanelOnClick ? closeModal : undefined}
-              /* Échap ne ferme que la fenêtre du dessus : sans cela, il
+                  drag === 'y' ? { top: -(dragUp ?? 0) } : dragConstraints
+                }
+                dragElastic={
+                  drag === 'y'
+                    ? { top: dragUp ? 0.2 : 0, bottom: 0.5 }
+                    : dragElastic
+                }
+                dragMomentum={dragMomentum}
+                dragSnapToOrigin={dragSnapToOrigin ?? Boolean(drag)}
+                onDragEnd={onDragEnd}
+                onDrag={onDrag}
+                {...(modalAnimation ?? modal)}
+                onClick={closePanelOnClick ? closeModal : undefined}
+                /* Échap ne ferme que la fenêtre du dessus : sans cela, il
                  fermerait aussi la fenêtre qui l'a ouverte (la feuille de
                  publication, par exemple). */
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') event.stopPropagation();
-              }}
-            >
-              {children}
-            </Dialog.Panel>
+                onKeyDown={(event): void => {
+                  if (event.key === 'Escape') event.stopPropagation();
+                }}
+              >
+                {children}
+              </Dialog.Panel>
+            </div>
           </div>
         </Dialog>
       )}

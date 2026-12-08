@@ -1,5 +1,14 @@
 export type Theme = 'auto' | 'light' | 'dim' | 'dark';
-export type Accent = 'blue' | 'indigo' | 'pink' | 'purple' | 'red' | 'green';
+export type Accent =
+  | 'blue'
+  | 'indigo'
+  | 'pink'
+  | 'purple'
+  | 'red'
+  | 'green'
+  | 'orange'
+  /* Couleur libre choisie avec le sélecteur système. */
+  | 'custom';
 export type FontType =
   /* Polices proposées dans le menu Apparence. */
   'inter' | 'manrope' | 'jakarta' | 'plex';

@@ -1,4 +1,4 @@
-import { useAuth } from '@lib/context/auth-context';
+﻿import { useAuth } from '@lib/context/auth-context';
 import { auth } from '@lib/firebase/app';
 import { ChangePassword } from '@components/settings/change-password';
 import { DeviceCodeCard } from '@components/settings/device-code-card';
@@ -17,7 +17,7 @@ type InfoRowProps = {
 
 function InfoRow({ label, value }: InfoRowProps): JSX.Element {
   return (
-    <div className='flex flex-col gap-1 border-b border-light-border/60 pb-3 last:border-b-0 last:pb-0 dark:border-dark-border/60 sm:flex-row sm:items-center sm:justify-between sm:gap-4'>
+    <div className='flex flex-col gap-1 border-b border-light-border pb-3 last:border-b-0 last:pb-0 dark:border-dark-border sm:flex-row sm:items-center sm:justify-between sm:gap-4'>
       <dt className='text-light-secondary dark:text-dark-secondary'>{label}</dt>
       <dd className='font-semibold'>{value}</dd>
     </div>
@@ -62,7 +62,7 @@ export default function SettingsSecurityPage(): JSX.Element {
   return (
     <SettingsShell
       description='Protégez l’accès à votre compte et vérifiez les informations de connexion.'
-      seoTitle='Mot de passe et sécurité / Réglages / Netblog'
+      seoTitle='Mot de passe et sécurité / Réglage / My Espace'
       title='Mot de passe et sécurité'
     >
       <ChangePassword user={user} />

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import cn from 'clsx';
 import { toast } from 'react-hot-toast';
 import { doc, setDoc, updateDoc } from 'firebase/firestore';
-import { useDragControls } from 'framer-motion';
 import type { PanInfo, Variants } from 'framer-motion';
 import { useAuth } from '@lib/context/auth-context';
 import { useWindow } from '@lib/context/window-context';
@@ -12,14 +11,11 @@ import {
   userConversationsCollection
 } from '@lib/firebase/collections';
 import { fileToBase64 } from '@lib/supabase/storage';
-import { avatarShapeOptions } from '@lib/avatar-shape';
 import { Modal } from '@components/modal/modal';
 import { Button } from '@components/ui/button';
 import { MaterialIcon } from '@components/ui/material-icon';
-import { AvatarPickerModal } from '@components/user/avatar-picker-modal';
 import { ChannelAvatar } from '@components/channel/channel-avatar';
 import type { ChangeEvent, ReactNode } from 'react';
-import type { AvatarShape } from '@lib/types/theme';
 import type { ChannelVisibility } from '@lib/types/channel';
 
 type ChannelCreateModalProps = {
@@ -70,13 +66,13 @@ const moderationNote =
   'Une chaîne qui enfreint ces conditions peut être retirée de la plateforme ; la suppression est alors définitive.';
 
 const sheetAnimation: Variants = {
-  initial: { opacity: 0, y: '100%' },
+  initial: { y: '100%' },
   animate: {
     opacity: 1,
     y: 0,
     transition: { type: 'spring', damping: 30, stiffness: 300 }
   },
-  exit: { opacity: 0, y: '100%', transition: { duration: 0.2 } }
+  exit: { y: '100%', transition: { duration: 0.2 } }
 };
 
 type StepIndicatorProps = {
@@ -157,8 +153,6 @@ export function ChannelCreateModal({
      l'écran ; sur grand écran, elle est centrée. */
   const isSheet = width < 1024;
 
-  const dragControls = useDragControls();
-
   const [step, setStep] = useState<Step>('conditions');
   const [hasRead, setHasRead] = useState(false);
   const [name, setName] = useState('');
@@ -166,8 +160,6 @@ export function ChannelCreateModal({
   const [photoURL, setPhotoURL] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [visibility, setVisibility] = useState<ChannelVisibility>('public');
-  const [avatarShape, setAvatarShape] = useState<AvatarShape>('circle');
-  const [shapesOpen, setShapesOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
@@ -183,7 +175,6 @@ export function ChannelCreateModal({
     setDescription('');
     setPhotoURL(null);
     setVisibility('public');
-    setAvatarShape('circle');
     setExpanded(false);
   };
 
@@ -288,7 +279,7 @@ export function ChannelCreateModal({
         {
           type: 'channel',
           createdBy: user.id,
-          avatarShape
+          avatarShape: 'circle'
         }
       );
 
@@ -302,7 +293,7 @@ export function ChannelCreateModal({
         ownerId: user.id,
         conversationId: conversation.id,
         visibility,
-        avatarShape,
+        avatarShape: 'circle',
         createdAt: Date.now()
       });
 
@@ -328,7 +319,6 @@ export function ChannelCreateModal({
           : ''
       }`}
       drag={isSheet ? 'y' : undefined}
-      dragControls={isSheet ? dragControls : undefined}
       dragListener={false}
       dragSnapToOrigin
       dragUp={160}
@@ -336,17 +326,6 @@ export function ChannelCreateModal({
       open={open}
       closeModal={handleClose}
     >
-      {isSheet && (
-        <button
-          aria-label='Faire glisser la fenêtre vers le bas ou vers le haut'
-          className='flex w-full touch-none justify-center py-3'
-          onPointerDown={(event) => dragControls.start(event.nativeEvent)}
-          type='button'
-        >
-          <span className='h-1 w-10 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-        </button>
-      )}
-
       <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]'>
         <StepIndicator step={stepIndex} steps={STEPS} />
 
@@ -426,7 +405,6 @@ export function ChannelCreateModal({
               <ChannelAvatar
                 name={trimmedName || 'Chaîne'}
                 photoURL={photoURL}
-                shape={avatarShape}
                 size={64}
               />
 
@@ -448,37 +426,6 @@ export function ChannelCreateModal({
                   type='file'
                 />
               </div>
-            </div>
-
-            {/* Forme de l'image de la chaîne : comme pour notre propre avatar,
-                la photo est découpée dans la forme choisie (rond par défaut).
-                Sans image, l'aperçu montre l'icône d'information. */}
-            <div className='flex items-center gap-3 rounded-md border border-light-border p-3 dark:border-dark-border'>
-              <ChannelAvatar
-                name={trimmedName || 'Chaîne'}
-                photoURL={photoURL}
-                shape={avatarShape}
-                size={40}
-              />
-
-              <div className='flex min-w-0 flex-1 flex-col'>
-                <span className='truncate text-sm font-semibold text-light-primary dark:text-dark-primary'>
-                  Forme de l’image
-                </span>
-                <span className='truncate text-[11px] text-light-secondary dark:text-dark-secondary'>
-                  {avatarShapeOptions.find(
-                    ([key]) => key === avatarShape
-                  )?.[1] ?? 'Rond'}
-                </span>
-              </div>
-
-              <button
-                className='shrink-0 rounded-full border border-light-line-reply px-3 py-1.5 text-xs font-bold text-light-primary transition hover:bg-light-primary/10 dark:border-dark-border dark:text-dark-primary dark:hover:bg-dark-primary/10'
-                onClick={(): void => setShapesOpen(true)}
-                type='button'
-              >
-                Choisir
-              </button>
             </div>
 
             <div className='flex flex-col gap-1.5'>
@@ -652,7 +599,6 @@ export function ChannelCreateModal({
               <ChannelAvatar
                 name={trimmedName || 'Chaîne'}
                 photoURL={photoURL}
-                shape={avatarShape}
                 size={56}
               />
 
@@ -702,31 +648,6 @@ export function ChannelCreateModal({
           </>
         )}
       </div>
-
-      {/* Choix de la forme : fenêtre sur ordinateur, menu sur téléphone. */}
-      <AvatarPickerModal
-        open={shapesOpen}
-        title='Forme de l’image de la chaîne'
-        subtitle='La photo de la chaîne est découpée dans cette forme.'
-        options={avatarShapeOptions}
-        value={avatarShape}
-        gridClass='grid-cols-2 xs:grid-cols-3'
-        onClose={(): void => setShapesOpen(false)}
-        onSelect={(shapeKey): void => {
-          setAvatarShape(shapeKey as AvatarShape);
-          setShapesOpen(false);
-        }}
-        renderPreview={(shapeKey): JSX.Element => (
-          /* Sans image, la forme montre l'icône d'information ; avec une
-             image, elle montre la photo découpée. */
-          <ChannelAvatar
-            name={trimmedName || 'Chaîne'}
-            photoURL={photoURL}
-            shape={shapeKey as AvatarShape}
-            size={40}
-          />
-        )}
-      />
     </Modal>
   );
 }

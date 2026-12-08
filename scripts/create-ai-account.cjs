@@ -21,7 +21,7 @@ const AI_USER_ID = 'inspiration-ai';
     await reference.set(
       {
         id: AI_USER_ID,
-        bio: 'L’assistant d’Inspiration. Mentionnez-moi avec @ia.',
+        bio: 'L’assistant de Netblog. Mentionnez-moi avec @ia.',
         name: 'Assistant IA',
         theme: null,
         accent: null,

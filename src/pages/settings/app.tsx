@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { MaterialIcon } from '@components/ui/material-icon';
 import { CustomIcon } from '@components/ui/custom-icon';
 import {
@@ -71,8 +71,8 @@ export default function SettingsAppPage(): JSX.Element {
 
   return (
     <SettingsShell
-      description='Installez Inspiration sur votre ordinateur : publications, messagerie et notifications, sans quitter votre navigateur.'
-      seoTitle='Télécharger l’application / Réglages / Netblog'
+      description='Installez My Espace sur votre ordinateur : publications, messagerie et notifications, sans quitter votre navigateur.'
+      seoTitle='Télécharger l’application / Réglage / My Espace'
       title='Télécharger l’application'
     >
       <SettingsCard
@@ -83,7 +83,7 @@ export default function SettingsAppPage(): JSX.Element {
         <div className='flex flex-col gap-4'>
           <div className='flex flex-wrap items-center gap-3'>
             {/* Le téléchargement est servi par le site : la personne ne
-                quitte pas Inspiration, le fichier arrive dans ses
+                quitte pas My Espace, le fichier arrive dans ses
                 téléchargements. */}
             <a
               className='flex items-center gap-2 rounded-full bg-main-accent px-4 py-2 text-sm font-bold text-white transition hover:brightness-90'
@@ -140,9 +140,9 @@ export default function SettingsAppPage(): JSX.Element {
           )}
 
           <p className='text-xs leading-5 text-light-secondary dark:text-dark-secondary'>
-            L’installateur est signé par l’équipe Inspiration. Si Windows
+            L’installateur est signé par l’équipe My Espace. Si Windows
             demande l’autorisation, autorisez simplement le programme à
-            s’exécuter : il n’ installe rien d’autre.
+            s’exécuter : il n’installe rien d’autre.
           </p>
         </div>
       </SettingsCard>
@@ -155,7 +155,7 @@ export default function SettingsAppPage(): JSX.Element {
           <p>
             Chaque version publiée est accompagnée de sa signature : au
             démarrage, l’application vérifie que le paquet correspond bien à
-            celui qu’a signé l’équipe. Une mise à jour Surgeon, ou signée avec
+            celui qu’a signé l’équipe. Une mise à jour altérée, ou signée avec
             une autre clé, est refusée.
           </p>
         </div>

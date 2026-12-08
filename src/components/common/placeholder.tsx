@@ -1,11 +1,11 @@
-import { SEO } from './seo';
+﻿import { SEO } from './seo';
 
 export function Placeholder(): JSX.Element {
   return (
     <main className='min-h-screen bg-main-background'>
       <SEO
-        title='Netblog — Un réseau social pensé pour rapprocher les gens'
-        description='Inspiration, le réseau social pensé pour rapprocher les gens.'
+        title='My Espace — Un réseau social pensé pour rapprocher les gens'
+        description='My Espace, le réseau social pensé pour rapprocher les gens.'
         image='/Discussion.jpg'
       />
     </main>

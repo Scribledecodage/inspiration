@@ -1,4 +1,4 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import { MaterialIcon } from '@components/ui/material-icon';
 import {
   SettingsCard,
@@ -12,19 +12,13 @@ export default function SettingsAccessibilityPage(): JSX.Element {
   return (
     <SettingsShell
       description='Adaptez l’affichage, la langue et les options d’accessibilité de votre compte.'
-      seoTitle='Accessibilité, affichage et langues / Réglages / Netblog'
+      seoTitle='Accessibilité, affichage et langues / Réglage / My Espace'
       title='Accessibilité, affichage et langues'
     >
       <SettingsSection
-        description='Réglez la façon dont Inspiration s’affiche pour vous.'
+        description='Réglez la façon dont My Espace s’affiche pour vous.'
         title='Affichage'
       >
-        <SettingsRow
-          description='Thème clair, sombre ou automatique et couleur d’accent'
-          href='/settings/personalization'
-          iconName='palette'
-          label='Apparence'
-        />
         <SettingsRow
           description='Taille du texte et densité des publications'
           disabled

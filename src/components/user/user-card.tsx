@@ -37,17 +37,20 @@ export function UserCard(user: UserCardProps): JSX.Element {
         frame={avatarFrame}
         shape={avatarShape}
       />
-      <div className='flex flex-col gap-1 truncate xs:overflow-visible'>
-        <div className='flex items-center justify-between gap-2 truncate xs:overflow-visible'>
-          <div className='flex flex-col justify-center truncate xs:overflow-visible xs:whitespace-normal'>
+      <div className='flex min-w-0 flex-col gap-1'>
+        <div className='flex items-center justify-between gap-3'>
+          <div className='flex min-w-0 flex-col justify-center'>
             <UserName
               className='-mb-1'
               name={name}
               username={username}
               verified={verified}
             />
-            <div className='flex items-center gap-1 text-light-secondary dark:text-dark-secondary'>
-              <UserUsername username={username} />
+            <div className='flex min-w-0 items-center gap-1 text-light-secondary dark:text-dark-secondary'>
+              <UserUsername
+                className='!overflow-visible !whitespace-normal'
+                username={username}
+              />
               {follow && <UserFollowing userTargetId={id} />}
             </div>
           </div>

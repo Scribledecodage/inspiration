@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import {
   EmailAuthProvider,
@@ -125,7 +125,7 @@ export function ChangePassword({ user }: ChangePasswordProps): JSX.Element {
     <>
       <SettingsCard
         title='Mot de passe'
-        description='Votre mot de passe Inspiration sert à vous connecter. Il est chiffré et n’est jamais accessible en clair, même pour nous : personne, pas même l’application, ne peut donc afficher le mot de passe existant.'
+        description='Votre mot de passe My Espace sert à vous connecter. Il est chiffré et n’est jamais accessible en clair, même pour nous : personne, pas même l’application, ne peut donc afficher le mot de passe existant.'
         iconName='key'
       >
         {usesPassword ? (
@@ -198,7 +198,7 @@ export function ChangePassword({ user }: ChangePasswordProps): JSX.Element {
           <div className='flex flex-col gap-3 text-sm text-light-secondary dark:text-dark-secondary'>
             <p>
               Votre compte utilise la connexion Google : il n’y a donc aucun mot
-              de passe Inspiration à modifier. Le mot de passe et la double
+              de passe My Espace à modifier. Le mot de passe et la double
               authentification se gèrent directement depuis votre compte Google.
             </p>
             <a

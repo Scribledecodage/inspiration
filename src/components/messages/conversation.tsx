@@ -4,12 +4,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import cn from 'clsx';
 import TextArea from 'react-textarea-autosize';
 import { toast } from 'react-hot-toast';
-import type { EncodedVoiceNote } from '@lib/audio/voice';
-import {
-  startVoiceCapture,
-  unlockVoiceAudio,
-  type VoiceCapture
-} from '@lib/audio/recorder';
 import { useCollection } from '@lib/hooks/useCollection';
 import { conversationMessagesCollection } from '@lib/firebase/collections';
 import {
@@ -45,25 +39,6 @@ import type { LinkPreviewData } from '@lib/link-preview';
 import { MessagePoll } from './message-poll';
 import { GroupAvatar } from './group-avatar';
 import { ChannelAvatar } from '@components/channel/channel-avatar';
-import { AiAvatar } from './ai-avatar';
-import { AiMarkdown } from './ai-markdown';
-import { AiMessageTools, hasAiActions } from './ai-message-tools';
-import {
-  aiBotUser,
-  appendAiChatMessage,
-  appendAiMessage,
-  ensureAiConversation,
-  AI_BOT_ID,
-  AI_BOT_NAME
-} from '@lib/ai-bot';
-import {
-  rewriteWithAi,
-  streamChatWithAi,
-  translateWithAi,
-  withAiDefaults
-} from '@lib/ai';
-import { mentionsAi } from '@lib/mentions';
-import { notifyUser, preview } from '@lib/notifications';
 import type { ChangeEvent, ClipboardEvent, KeyboardEvent } from 'react';
 import type {
   ChatMessage,
@@ -74,9 +49,6 @@ import type { User } from '@lib/types/user';
 import type { TweetPoll } from '@lib/types/tweet';
 import type { IconName } from '@components/ui/material-icon';
 
-const MAX_RECORD_SECONDS = 120;
-
-/** Taille maximale d'une image jointe dans un message. */
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 /* Le menu d'options reprend les mêmes entrées que la barre de publication. */
@@ -90,23 +62,6 @@ const ATTACH_OPTIONS: readonly {
   { name: 'Emoji', iconName: 'mood' },
   { name: 'Schedule', iconName: 'calendar_month' },
   { name: 'Location', iconName: 'location_on' }
-];
-
-/* Les entrées d'assistance n'apparaissent que si la personne a laissé
-   l'intelligence artificielle active. */
-const AI_ATTACH_OPTIONS: readonly {
-  name: string;
-  iconName: IconName;
-}[] = [
-  { name: 'Traduire', iconName: 'translate' },
-  { name: 'Réécrire', iconName: 'auto_awesome_mosaic' }
-];
-
-/* Questions proposées à l'ouverture d'une conversation avec l'assistant. */
-const AI_SUGGESTIONS: readonly string[] = [
-  'Aide-moi à écrire une publication',
-  'Améliore ce texte',
-  'Traduis ce message en anglais'
 ];
 
 /* Le menu se déplie au-dessus de la barre de saisie : la hauteur s'anime pour
@@ -131,26 +86,6 @@ function formatTime(totalSeconds: number): string {
   const seconds = Math.floor(totalSeconds % 60);
 
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-}
-
-function AudioWaveIcon({ className }: { className?: string }): JSX.Element {
-  return (
-    <svg
-      aria-hidden='true'
-      className={cn('h-5 w-5', className)}
-      fill='none'
-      stroke='currentColor'
-      strokeLinecap='round'
-      strokeWidth='2'
-      viewBox='0 0 24 24'
-    >
-      <path d='M3.5 10v4' />
-      <path d='M7.75 7.5v9' />
-      <path d='M12 4.5v15' />
-      <path d='M16.25 7.5v9' />
-      <path d='M20.5 10v4' />
-    </svg>
-  );
 }
 
 type AudioMessageProps = {
@@ -313,6 +248,61 @@ function AudioMessage({ src, duration, mine }: AudioMessageProps): JSX.Element {
   );
 }
 
+/**
+ * Bouton de fermeture de la conversation : la croix pivote et s'efface avant
+ * que le volet ne se referme, pour que le clic ait un retour visuel.
+ */
+function CloseConversationButton({
+  onClose
+}: {
+  onClose: () => void;
+}): JSX.Element {
+  const [closing, setClosing] = useState(false);
+
+  return (
+    <motion.button
+      aria-label='Fermer la conversation'
+      className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-light-primary transition-colors hover:bg-light-primary/10 active:bg-light-primary/20 dark:text-dark-primary dark:hover:bg-dark-primary/10'
+      onClick={() => {
+        if (closing) return;
+        setClosing(true);
+        window.setTimeout(onClose, 170);
+      }}
+      type='button'
+      whileTap={{ scale: 0.86 }}
+    >
+      <motion.span
+        animate={
+          closing
+            ? { rotate: 90, scale: 0.5, opacity: 0 }
+            : { rotate: 0, scale: 1, opacity: 1 }
+        }
+        className='flex'
+        transition={{ duration: 0.16, ease: 'easeIn' }}
+      >
+        <MaterialIcon className='h-5 w-5' iconName='close' />
+      </motion.span>
+    </motion.button>
+  );
+}
+
+/**
+ * Petite queue de bulle, posée en haut du premier message d'une série : un
+ * carré de la couleur de la bulle dont un coin est arrondi, pour un raccord
+ * doux et net avec la bulle.
+ */
+function BubbleTail({ mine }: { mine: boolean }): JSX.Element {
+  return (
+    <span
+      aria-hidden='true'
+      className={cn(
+        'pointer-events-none absolute top-0 h-3 w-3 bg-inherit',
+        mine ? '-right-1.5 rounded-br-full' : '-left-1.5 rounded-bl-full'
+      )}
+    />
+  );
+}
+
 type ConversationProps = {
   user: User;
   contact?: User;
@@ -339,23 +329,10 @@ export function Conversation({
     !group || group.type !== 'channel' || group.createdBy === user.id;
   const directId = contact?.id ?? '';
 
-  /* Conversation avec l'assistant : elle est rangée dans la boîte de la
-     personne qui l'utilise, donc les messages sont toujours chez elle. */
-  const isAi = group?.type === 'ai';
-
   const chatId = group ? group.id : getChatId(user.id, directId);
   const chatOwnerId = group
-    ? isAi
-      ? user.id
-      : getConversationOwnerId(group.participants)
+    ? getConversationOwnerId(group.participants)
     : getChatOwnerId(user.id, directId);
-
-  /* Réglages d'intelligence artificielle de la personne. */
-  const aiSettings = useMemo(
-    () => withAiDefaults(user.aiSettings),
-    [user.aiSettings]
-  );
-  const aiEnabled = aiSettings.enabled;
 
   const membersById = useMemo(
     () => new Map(members.map((member) => [member.id, member])),
@@ -375,17 +352,6 @@ export function Conversation({
   /* Messages en cours d'envoi : leur bulle s'affiche tout de suite, tout en
      bas de la conversation, sans attendre la réponse du serveur. */
   const [pendingMessages, setPendingMessages] = useState<ChatMessage[]>([]);
-  /* Réponse de l'assistant en cours de rédaction : le texte arrive morceau
-     par morceau, il s'affiche donc au fur et à mesure. */
-  const [aiStream, setAiStream] = useState<{
-    id: string;
-    text: string;
-    createdAt: number;
-  } | null>(null);
-
-  const [recording, setRecording] = useState(false);
-  const [recordSeconds, setRecordSeconds] = useState(0);
-  const [voiceBusy, setVoiceBusy] = useState(false);
 
   /* Menu d'options : il se soulève au-dessus de la barre de saisie et se
      referme dès qu'on écrit ou qu'on clique ailleurs. */
@@ -421,12 +387,6 @@ export function Conversation({
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const attachInputRef = useRef<HTMLInputElement>(null);
 
-  const sessionRef = useRef<VoiceCapture | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const startingRef = useRef(false);
-  const startedAtRef = useRef(0);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
   const scrollToBottom = (): void => {
     const list = listRef.current;
     if (list) list.scrollTop = list.scrollHeight;
@@ -440,7 +400,7 @@ export function Conversation({
 
   useEffect(() => {
     if (isAtBottomRef.current) scrollToBottom();
-  }, [messages?.length, pendingMessages.length, aiStream?.text.length]);
+  }, [messages?.length, pendingMessages.length]);
 
   /* Tant que la conversation est ouverte, les nouveaux messages sont lus :
      on repousse la marque de lecture pour que le badge reste éteint, y
@@ -451,39 +411,12 @@ export function Conversation({
     void markConversationAsRead(user.id, chatId);
   }, [messages?.length, user.id, chatId]);
 
-  /* La conversation avec l'assistant est créée à la première ouverture : elle
-     n'existe pas tant que la personne ne l'a jamais utilisée. */
-  useEffect(() => {
-    if (!isAi) return;
-
-    void ensureAiConversation(user.id).catch(() => undefined);
-  }, [isAi, user.id]);
-
   /* Les messages en cours d'envoi s'ajoutent à la suite de la conversation :
      ils occupent donc le bas de la liste pendant l'envoi. */
-  const visibleMessages = useMemo(() => {
-    const list = [...(messages ?? []), ...pendingMessages];
-
-    /* La réponse de l'assistant, encore en cours, est affichée comme un
-       message ordinaire : elle s'écrit sous les yeux de la personne. */
-    if (aiStream)
-      list.push({
-        id: aiStream.id,
-        text: aiStream.text,
-        audioURL: null,
-        audioDuration: null,
-        imageURL: null,
-        poll: null,
-        pollVotes: null,
-        location: null,
-        linkPreview: null,
-        createdBy: AI_BOT_ID,
-        createdAt: aiStream.createdAt,
-        fromAI: true
-      });
-
-    return list;
-  }, [messages, pendingMessages, aiStream]);
+  const visibleMessages = useMemo(
+    () => [...(messages ?? []), ...pendingMessages],
+    [messages, pendingMessages]
+  );
 
   /* La bulle d'un message en cours d'envoi s'efface dès que le vrai message
      est arrivé, pour qu'il ne disparaisse jamais entre les deux. Un envoi
@@ -514,13 +447,6 @@ export function Conversation({
       return remaining.length === current.length ? current : remaining;
     });
   }, [messages, pendingMessages]);
-
-  const stopRecordTimer = (): void => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-  };
 
   /* À chaque frappe, on cherche un lien : l'aperçu est demandé une seule fois
      par lien, et disparaît dès que le lien disparaît du texte. */
@@ -691,23 +617,6 @@ export function Conversation({
     });
   };
 
-  const stopStream = (): void => {
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-    streamRef.current = null;
-  };
-
-  useEffect(
-    () => () => {
-      // Leaving the conversation stops any ongoing recording.
-      stopRecordTimer();
-      sessionRef.current?.cancel();
-      sessionRef.current = null;
-      stopStream();
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
-  );
-
   const blobToBase64 = (blob: Blob): Promise<string> =>
     new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -718,128 +627,6 @@ export function Conversation({
       reader.onerror = () => reject(new Error('read-error'));
       reader.readAsDataURL(blob);
     });
-
-  const sendVoiceMessage = async (note: EncodedVoiceNote): Promise<void> => {
-    setVoiceBusy(true);
-
-    try {
-      /* Jamais de durée nulle : elle ferait afficher « 0 s » au destinataire
-         alors que le son est parfaitement audible. */
-      const audioDuration = Math.max(1, Math.round(note.duration || 1));
-
-      const base64Data = await blobToBase64(note.blob);
-
-      const response = await fetch('/api/upload', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fileName: `voice-${Date.now()}.${note.extension}`,
-          contentType: note.mimeType,
-          base64Data,
-          userId: user.id
-        })
-      });
-
-      if (!response.ok) throw new Error('upload-failed');
-
-      const { url } = (await response.json()) as { url?: string };
-      if (!url) throw new Error('upload-failed');
-
-      if (group)
-        await sendGroupMessage({
-          senderId: user.id,
-          conversation: group,
-          audioURL: url,
-          audioDuration
-        });
-      else
-        await sendMessage({
-          senderId: user.id,
-          recipientId: directId,
-          audioURL: url,
-          audioDuration
-        });
-    } catch {
-      toast.error("Impossible d'envoyer le message vocal.");
-    } finally {
-      setVoiceBusy(false);
-    }
-  };
-
-  const startRecording = async (): Promise<void> => {
-    if (voiceBusy || startingRef.current || sessionRef.current) return;
-
-    if (!navigator.mediaDevices?.getUserMedia) {
-      toast.error(
-        'Les messages vocaux ne sont pas pris en charge par ce navigateur.'
-      );
-      return;
-    }
-
-    startingRef.current = true;
-
-    try {
-      /* Débloque l'audio dans le geste utilisateur (iOS/Safari). */
-      unlockVoiceAudio();
-
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-
-      const session = await startVoiceCapture(stream);
-      sessionRef.current = session;
-
-      startedAtRef.current = Date.now();
-      setRecordSeconds(0);
-      setRecording(true);
-
-      timerRef.current = setInterval(() => {
-        const elapsed = Math.round((Date.now() - startedAtRef.current) / 1000);
-        setRecordSeconds(elapsed);
-        if (elapsed >= MAX_RECORD_SECONDS) stopRecording(false);
-      }, 250);
-    } catch {
-      sessionRef.current?.cancel();
-      sessionRef.current = null;
-      stopStream();
-      setRecording(false);
-      toast.error("Impossible d'accéder au microphone.");
-    } finally {
-      startingRef.current = false;
-    }
-  };
-
-  /* Arrête la capture. Un enregistrement annulé n'est ni envoyé ni converti. */
-  const finishRecording = async (cancelled: boolean): Promise<void> => {
-    const session = sessionRef.current;
-
-    if (!session) return;
-
-    sessionRef.current = null;
-    stopRecordTimer();
-
-    if (cancelled) {
-      session.cancel();
-      stopStream();
-      setRecording(false);
-      return;
-    }
-
-    const note = await session.stop();
-
-    stopStream();
-    setRecording(false);
-
-    if (!note) {
-      toast.error("L'enregistrement est vide : aucun message envoyé.");
-      return;
-    }
-
-    await sendVoiceMessage(note);
-  };
-
-  const stopRecording = (cancelled: boolean): void => {
-    void finishRecording(cancelled);
-  };
 
   const sendCurrent = async (payload: {
     text: string | null;
@@ -869,152 +656,6 @@ export function Conversation({
     setLinkPreview(null);
     previewUrlRef.current = null;
     removeAttachedImage();
-  };
-
-  /* Demande une réponse à l'assistant et l'écrit dans la conversation.
-     La réponse arrive en flux : elle s'affiche au fur et à mesure, puis elle
-     est enregistrée une fois terminée. */
-  const askAssistant = async (question: string): Promise<void> => {
-    const history = [...(messages ?? [])]
-      .filter((message) => message.text?.trim())
-      .slice(-12)
-      .map((message): { role: 'user' | 'assistant'; content: string } => ({
-        role: message.fromAI ? 'assistant' : 'user',
-        content: (message.text as string).trim()
-      }));
-
-    const stream = {
-      id: `pending-ai-${Date.now()}`,
-      text: '',
-      createdAt: Date.now()
-    };
-
-    setAiStream(stream);
-    isAtBottomRef.current = true;
-
-    try {
-      const reply = await streamChatWithAi(
-        [...history, { role: 'user', content: question }],
-        aiSettings,
-        (partial) => {
-          setAiStream({ ...stream, text: partial });
-          scrollToBottom();
-        }
-      );
-
-      setAiStream(null);
-
-      if (reply.trim()) await appendAiMessage(user.id, reply.trim());
-    } catch (error) {
-      setAiStream(null);
-
-      toast.error(
-        (error as Error)?.message ??
-          'L’assistant n’a pas pu répondre. Vérifiez vos réglages.'
-      );
-    }
-  };
-
-  /**
-   * Prévient les personnes de la conversation qu'on leur a écrit.
-   *
-   * L'aperçu du message est joint à la notification : on sait de quoi il
-   * s'agit sans ouvrir l'application. L'assistant n'est jamais prévenu.
-   */
-  const notifyRecipients = async (text: string | null): Promise<void> => {
-    const body = preview(text);
-
-    if (isGroup) {
-      const recipients = (group?.participants ?? []).filter(
-        (id) => id !== user.id && id !== AI_BOT_ID
-      );
-
-      await Promise.all(
-        recipients.map((id) =>
-          notifyUser(id, 'message', `${user.name} a envoyé un message`, body)
-        )
-      );
-
-      return;
-    }
-
-    if (!directId || directId === AI_BOT_ID) return;
-
-    await notifyUser(directId, 'message', `${user.name} vous a écrit`, body);
-  };
-
-  /**
-   * L'assistant répond dans la conversation quand on le mentionne.
-   *
-   * Sa réponse est écrite dans la conversation comme un message de plus.
-   */
-  const askAiInChat = async (question: string): Promise<void> => {
-    try {
-      const response = await fetch('/api/ai/reply', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: question })
-      });
-
-      const data = (await response.json().catch(() => ({}))) as {
-        reply?: string;
-        error?: string;
-      };
-
-      if (!response.ok || !data.reply) {
-        if (data.error) toast.error(data.error);
-        return;
-      }
-
-      await appendAiChatMessage({
-        chatId,
-        ownerId: chatOwnerId,
-        text: data.reply
-      });
-
-      isAtBottomRef.current = true;
-    } catch (error) {
-      toast.error(
-        (error as Error)?.message ??
-          'L’assistant n’a pas pu répondre à ce message.'
-      );
-    }
-  };
-
-  /* Traduit le brouillon : la traduction remplace le texte tapé. */
-  const handleTranslateDraft = async (): Promise<void> => {
-    const value = text.trim();
-
-    if (!value) {
-      toast.error('Écrivez d’abord votre message.');
-      return;
-    }
-
-    try {
-      setText(await translateWithAi(value, aiSettings));
-    } catch (error) {
-      toast.error(
-        (error as Error)?.message ?? 'Impossible de traduire le message.'
-      );
-    }
-  };
-
-  /* Réécrit le brouillon pour le rendre plus clair et plus court. */
-  const handleRewriteDraft = async (): Promise<void> => {
-    const value = text.trim();
-
-    if (!value) {
-      toast.error('Écrivez d’abord votre message.');
-      return;
-    }
-
-    try {
-      setText(await rewriteWithAi(value, aiSettings));
-    } catch (error) {
-      toast.error(
-        (error as Error)?.message ?? 'Impossible de reformuler le message.'
-      );
-    }
   };
 
   const handleSubmit = async (): Promise<void> => {
@@ -1079,17 +720,6 @@ export function Conversation({
 
     try {
       await sendCurrent(payload);
-
-      /* La personne est prévenue : l'aperçu de son message est dans la
-         notification. L'assistant, lui, ne reçoit rien. */
-      void notifyRecipients(payload.text);
-
-      /* Dans la conversation dédiée, l'assistant répond à chaque message ;
-         dans les autres conversations, il ne répond que s'il est mentionné. */
-      if (isAi && aiSettings.assistantEnabled && value)
-        void askAssistant(value);
-      else if (mentionsAi(payload.text) && aiSettings.enabled)
-        void askAiInChat(payload.text as string);
     } catch {
       toast.error("Impossible d'envoyer le message.");
       /* Le message retourne dans la zone de saisie : il n'est pas perdu. */
@@ -1175,42 +805,14 @@ export function Conversation({
           le titre et la flèche de retour : on ne le répète pas ici. */}
       {!standalone && (
         <div className='glass-header flex items-center gap-3 border-b border-light-border px-4 pb-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-dark-border md:pt-3'>
-          <button
-            aria-label='Retour à la boîte de réception'
-            className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-light-primary transition hover:bg-light-primary/10 active:bg-light-primary/20 dark:text-dark-primary dark:hover:bg-dark-primary/10'
-            onClick={onBack}
-            type='button'
-          >
-            <MaterialIcon className='h-5 w-5' iconName='arrow_back' />
-          </button>
-          {isAi ? (
-            <>
-              <AiAvatar className='!self-center' size={40} />
-              <div className='min-w-0'>
-                <p className='truncate text-lg text-light-primary dark:text-dark-primary'>
-                  {AI_BOT_NAME}
-                </p>
-                <p className='truncate text-sm text-light-secondary dark:text-dark-secondary'>
-                  {group?.description ?? 'Posez votre question.'}
-                </p>
-              </div>
-              {/* Sur téléphone, la conversation recouvre la liste : le bouton
-                  « retour » doit être franc pour qu'on puisse revenir
-                  choisir une autre conversation. */}
-              <button
-                className='ml-auto shrink-0 rounded-full border border-light-border px-3 py-1.5 text-sm font-semibold text-light-primary transition hover:bg-light-primary/5 dark:border-dark-border dark:text-dark-primary dark:hover:bg-dark-primary/5 md:hidden'
-                onClick={onBack}
-                type='button'
-              >
-                Conversations
-              </button>
-            </>
-          ) : !isGroup && contact?.username ? (
+          {!isGroup && contact?.username ? (
             <Link href={`/user/${contact.username}`}>
-              <a className='flex min-w-0 items-center gap-3 transition-opacity hover:opacity-80'>
+              <a className='flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-80'>
                 <UserAvatar
+                  userId={contact?.id}
                   alt={contact?.name ?? ''}
                   className='!self-center'
+                  defaultName={contact?.username ?? contact?.name}
                   frame={contact?.avatarFrame}
                   gender={contact?.gender}
                   shape={contact?.avatarShape}
@@ -1255,6 +857,7 @@ export function Conversation({
                 )
               ) : (
                 <UserAvatar
+                  userId={contact?.id}
                   alt={contact?.name ?? ''}
                   className='!self-center'
                   frame={contact?.avatarFrame}
@@ -1264,7 +867,7 @@ export function Conversation({
                   src={contact?.photoURL ?? ''}
                 />
               )}
-              <div className='min-w-0'>
+              <div className='min-w-0 flex-1'>
                 {isGroup ? (
                   <>
                     <p className='truncate text-lg text-light-primary dark:text-dark-primary'>
@@ -1292,16 +895,12 @@ export function Conversation({
               </div>
             </>
           )}
+          <CloseConversationButton onClose={onBack} />
         </div>
       )}
 
       <div
-        className={cn(
-          'overscroll-contain px-4 pt-6 pb-6',
-          standalone
-            ? 'min-h-0 flex-1 overflow-y-auto'
-            : 'min-h-0 flex-1 overflow-y-auto'
-        )}
+        className='overscroll-contain px-4 pt-6 pb-6 min-h-0 flex-1 overflow-y-auto'
         onScroll={(event) => {
           const list = event.currentTarget;
           isAtBottomRef.current =
@@ -1314,9 +913,7 @@ export function Conversation({
         ) : !visibleMessages.length ? (
           <div className='flex h-full flex-col items-center justify-center gap-4 px-6 text-center'>
             <span className='flex w-full justify-center'>
-              {isAi ? (
-                <AiAvatar className='!self-center' size={72} />
-              ) : isGroup ? (
+              {isGroup ? (
                 group?.type === 'channel' ? (
                   <ChannelAvatar
                     name={group?.name ?? 'Chaîne'}
@@ -1333,6 +930,7 @@ export function Conversation({
                 )
               ) : (
                 <UserAvatar
+                  userId={contact?.id}
                   alt={contact?.name ?? ''}
                   frame={contact?.avatarFrame}
                   gender={contact?.gender}
@@ -1343,34 +941,15 @@ export function Conversation({
               )}
             </span>
             <p className='text-lg font-bold text-light-primary dark:text-dark-primary'>
-              {isAi ? 'Posez votre question' : 'Commencez la discussion'}
+              {isGroup
+                ? 'Commencez la discussion'
+                : `Nouvelle discussion avec @${contact?.username ?? ''}`}
             </p>
             <p className='max-w-xs text-sm leading-5 text-light-secondary dark:text-dark-secondary'>
-              {isAi
-                ? 'L’assistant répond dans la langue de votre choix. Demandez-lui une idée, une correction, une reformulation…'
-                : isGroup
+              {isGroup
                 ? 'Envoyez votre premier message dans ce groupe.'
-                : `Envoyez votre premier message à @${
-                    contact?.username ?? ''
-                  }.`}
+                : 'Envoyez votre premier message, il n’apparaîtra que dans cette conversation.'}
             </p>
-            {isAi && (
-              <div className='mt-2 flex max-w-sm flex-wrap justify-center gap-2'>
-                {AI_SUGGESTIONS.map((suggestion) => (
-                  <button
-                    className='rounded-full border border-light-border px-3 py-1.5 text-xs font-semibold text-light-secondary transition hover:border-main-accent hover:text-main-accent dark:border-dark-border dark:text-dark-secondary'
-                    key={suggestion}
-                    onClick={() => {
-                      setText(suggestion);
-                      textAreaRef.current?.focus();
-                    }}
-                    type='button'
-                  >
-                    {suggestion}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         ) : (
           <div className='flex flex-col'>
@@ -1383,8 +962,6 @@ export function Conversation({
                  quel membre : on affiche alors son avatar et son nom. */
               const sender = mine
                 ? user
-                : message.fromAI
-                ? aiBotUser
                 : isGroup
                 ? membersById.get(message.createdBy)
                 : contact;
@@ -1401,15 +978,11 @@ export function Conversation({
                 { hour: '2-digit', minute: '2-digit' }
               );
 
-              /* Le message a-t-il des actions (traduire, copier) ? Si oui,
-                 l'heure rejoint leur ligne : sinon les deux se chevauchent. */
-              const aiRow = hasAiActions(message, aiSettings);
-
               return (
                 <div
                   className={cn(
                     'flex w-full flex-col',
-                    isFirstOfGroup ? 'mt-4 first:mt-0' : 'mt-0.5'
+                    isFirstOfGroup ? 'mt-4 first:mt-0' : 'mt-1.5'
                   )}
                   key={message.id}
                 >
@@ -1419,26 +992,23 @@ export function Conversation({
                       mine ? 'justify-end' : 'justify-start'
                     )}
                   >
-                    {!mine && (
+                    {!mine && isGroup && (
                       <span
                         className={cn(
                           'w-9 shrink-0',
                           !isLastOfGroup && 'invisible'
                         )}
                       >
-                        {message.fromAI ? (
-                          <AiAvatar size={36} />
-                        ) : (
-                          sender && (
-                            <UserAvatar
-                              alt={sender.name}
-                              frame={sender.avatarFrame}
-                              gender={sender.gender}
-                              shape={sender.avatarShape}
-                              size={36}
-                              src={sender.photoURL}
-                            />
-                          )
+                        {sender && (
+                          <UserAvatar
+                            userId={sender.id}
+                            alt={sender.name}
+                            frame={sender.avatarFrame}
+                            gender={sender.gender}
+                            shape={sender.avatarShape}
+                            size={36}
+                            src={sender.photoURL}
+                          />
                         )}
                       </span>
                     )}
@@ -1450,10 +1020,7 @@ export function Conversation({
                     )}
                     <div
                       className={cn(
-                        'relative flex min-w-0 flex-col',
-                        /* La réponse de l'assistant n'est pas dans une bulle :
-                           elle est posée sur la page, comme un article. */
-                        message.fromAI ? 'w-full' : 'max-w-[75%]',
+                        'relative flex min-w-0 max-w-[75%] flex-col',
                         mine ? 'items-end' : 'items-start'
                       )}
                     >
@@ -1464,25 +1031,21 @@ export function Conversation({
                       )}
                       <div
                         className={cn(
-                          'text-[15px] leading-[1.45]',
-                          message.fromAI
-                            ? /* Pas de bulle : le texte est posé directement
-                                 sur la page, avec un simple liseré à gauche
-                                 pour le détacher du message précédent. */
-                              'break-words border-l-2 border-main-accent/30 pl-3 text-light-primary dark:text-dark-primary'
-                            : cn(
-                                'whitespace-pre-wrap break-words px-4 py-2.5',
-                                'rounded-2xl transition-colors duration-150',
-                                mine
-                                  ? 'rounded-br-md bg-main-accent text-white'
-                                  : 'rounded-bl-md bg-main-search-background text-light-primary dark:text-dark-primary'
-                              ),
+                          'relative text-[15px] leading-[1.45]',
+                          'whitespace-pre-wrap break-words px-4 py-2.5',
+                          'rounded-2xl transition-colors duration-150',
+                          mine
+                            ? 'bg-main-accent text-white'
+                            : 'bg-main-search-background text-light-primary dark:text-dark-primary',
+                          isFirstOfGroup &&
+                            (mine ? 'rounded-tr-md' : 'rounded-tl-md'),
                           isPending && 'opacity-70'
                         )}
                         title={new Date(message.createdAt).toLocaleString(
                           'fr-FR'
                         )}
                       >
+                        {isFirstOfGroup && <BubbleTail mine={mine} />}
                         {message.audioURL ? (
                           <AudioMessage
                             duration={message.audioDuration}
@@ -1505,35 +1068,12 @@ export function Conversation({
                             <LinkifiedText mine={mine} text={message.text} />
                           </span>
                         )}
-                        {!message.audioURL &&
-                          !message.imageURL &&
-                          /* Les réponses de l'assistant sont en Markdown :
-                             les astérisques des mots en gras et les listes
-                             sont rendues, pas laissées brutes. */
-                          (message.fromAI ? (
-                            message.text ? (
-                              <AiMarkdown text={message.text} />
-                            ) : (
-                              /* L'assistant rédige : trois points qui
-                                 clignotent. */
-                              <span className='flex items-center gap-1 py-1'>
-                                {[0, 1, 2].map((index) => (
-                                  <span
-                                    className='h-1.5 w-1.5 animate-pulse rounded-full bg-light-secondary dark:bg-dark-secondary'
-                                    key={index}
-                                    style={{
-                                      animationDelay: `${index * 160}ms`
-                                    }}
-                                  />
-                                ))}
-                              </span>
-                            )
-                          ) : (
-                            <LinkifiedText
-                              mine={mine}
-                              text={message.text ?? ''}
-                            />
-                          ))}
+                        {!message.audioURL && !message.imageURL && (
+                          <LinkifiedText
+                            mine={mine}
+                            text={message.text ?? ''}
+                          />
+                        )}
                         {message.poll && !isPending && (
                           <MessagePoll
                             currentUserId={user.id}
@@ -1593,10 +1133,8 @@ export function Conversation({
                           </>
                         )}
                       </div>
-                      {/* L'heure est posée sous la bulle. Quand le message a
-                          des actions (traduire, copier), elle rejoint leur
-                          ligne : les deux se chevauchaient sinon. */}
-                      {isLastOfGroup && !aiRow && (
+                      {/* L'heure est posée sous la bulle. */}
+                      {isLastOfGroup && (
                         <span
                           className={cn(
                             'absolute top-full mt-0.5 px-2 text-[11px] text-light-secondary dark:text-dark-secondary',
@@ -1607,7 +1145,7 @@ export function Conversation({
                         </span>
                       )}
                     </div>
-                    {mine && (
+                    {mine && isGroup && (
                       <span
                         className={cn(
                           'w-9 shrink-0',
@@ -1615,6 +1153,7 @@ export function Conversation({
                         )}
                       >
                         <UserAvatar
+                          userId={user.id}
                           alt={user.name}
                           frame={user.avatarFrame}
                           gender={user.gender}
@@ -1636,16 +1175,6 @@ export function Conversation({
                     />
                   )}
 
-                  {/* Heure et actions (traduire, copier) sur une seule ligne
-                      sous la bulle. */}
-                  {aiRow && (
-                    <AiMessageTools
-                      message={message}
-                      mine={mine}
-                      settings={aiSettings}
-                      time={time}
-                    />
-                  )}
                 </div>
               );
             })}
@@ -1654,48 +1183,7 @@ export function Conversation({
       </div>
 
       {canPost ? (
-        <div className='mt-auto border-t border-light-border px-3 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] dark:border-dark-border md:px-4'>
-          {recording || voiceBusy ? (
-            <div className='flex items-center gap-3 rounded-3xl bg-main-search-background px-4 py-2'>
-              {voiceBusy ? (
-                <>
-                  <CustomIcon
-                    className='h-5 w-5 text-main-accent'
-                    iconName='SpinnerIcon'
-                  />
-                  <span className='text-sm text-light-secondary dark:text-dark-secondary'>
-                    Envoi du message vocal…
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className='h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-[#e5484d]' />
-                  <span className='text-sm font-semibold tabular-nums text-light-primary dark:text-dark-primary'>
-                    {formatTime(recordSeconds)}
-                  </span>
-                  <span className='flex-1 truncate text-right text-xs text-light-secondary dark:text-dark-secondary'>
-                    Message vocal en cours…
-                  </span>
-                  <button
-                    aria-label='Annuler le message vocal'
-                    className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-light-secondary transition hover:bg-black/5 dark:text-dark-secondary dark:hover:bg-white/5'
-                    onClick={() => stopRecording(true)}
-                    type='button'
-                  >
-                    <MaterialIcon className='h-5 w-5' iconName='close' />
-                  </button>
-                  <button
-                    aria-label='Envoyer le message vocal'
-                    className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-main-accent text-white transition hover:brightness-90 active:scale-95'
-                    onClick={() => stopRecording(false)}
-                    type='button'
-                  >
-                    <MaterialIcon className='h-4 w-4' iconName='send' solid />
-                  </button>
-                </>
-              )}
-            </div>
-          ) : (
+        <div className='mt-auto px-3 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] md:px-4'>
             <div className='flex flex-col gap-2'>
               {/* Aperçus des options choisies, au-dessus de la barre de saisie. */}
               <AnimatePresence initial={false}>
@@ -1739,10 +1227,7 @@ export function Conversation({
                     initial={attachMenuAnimation.initial}
                   >
                     <div className='flex flex-wrap items-center gap-1 rounded-3xl bg-main-search-background px-2 py-2'>
-                      {[
-                        ...ATTACH_OPTIONS,
-                        ...(aiEnabled ? AI_ATTACH_OPTIONS : [])
-                      ].map(({ name, iconName }) => (
+                      {ATTACH_OPTIONS.map(({ name, iconName }) => (
                         <button
                           aria-label={name}
                           className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full
@@ -1757,10 +1242,6 @@ export function Conversation({
                             if (name === 'Media')
                               attachInputRef.current?.click();
                             else if (name === 'GIF') setGifOpen(true);
-                            else if (name === 'Traduire')
-                              void handleTranslateDraft();
-                            else if (name === 'Réécrire')
-                              void handleRewriteDraft();
                             else if (name === 'Emoji') {
                               const area = textAreaRef.current;
 
@@ -1831,27 +1312,6 @@ export function Conversation({
               </AnimatePresence>
 
               <div className='relative flex items-center gap-2 rounded-3xl bg-main-search-background px-3 py-1.5 focus-within:ring-2 focus-within:ring-main-accent'>
-                {/* Bouton « fichier » : il ouvre le menu d'options, qui soulève
-                  la barre de saisie vers le haut. */}
-                <button
-                  aria-expanded={attachOpen}
-                  aria-label='Ouvrir le menu des options'
-                  className={cn(
-                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white',
-                    'transition hover:brightness-90 active:scale-95',
-                    attachOpen ? 'bg-main-accent/90' : 'bg-main-accent'
-                  )}
-                  data-attach-toggle
-                  onClick={() => setAttachOpen((open) => !open)}
-                  onMouseDown={(event) => event.stopPropagation()}
-                  title='Options'
-                  type='button'
-                >
-                  <MaterialIcon
-                    className='h-4 w-4 text-white'
-                    iconName='description'
-                  />
-                </button>
                 <div className='relative min-w-0 flex-1 self-center'>
                   <TextArea
                     className='relative z-10 block w-full resize-none break-all bg-transparent
@@ -1866,7 +1326,7 @@ export function Conversation({
                     onFocus={() => setAttachOpen(false)}
                     onKeyDown={handleKeyDown}
                     onPaste={handleImagePaste}
-                    placeholder='Écrivez un message…'
+                    placeholder='Écrivez votre message…'
                     ref={textAreaRef}
                     value={text}
                   />
@@ -1881,7 +1341,7 @@ export function Conversation({
                           ? `Programmé pour le ${scheduledDate.toLocaleString(
                               'fr-FR'
                             )}…`
-                          : 'Écrivez un message…'}
+                          : 'Écrivez votre message…'}
                       </span>
                     ) : (
                       <ComposerText
@@ -1915,19 +1375,14 @@ export function Conversation({
                         solid
                       />
                     ) : (
-                      <MaterialIcon className='h-4 w-4' iconName='send' solid />
+                      <MaterialIcon
+                        className='h-4 w-4'
+                        iconName='arrow_upward'
+                        solid
+                      />
                     )}
                   </button>
-                ) : (
-                  <button
-                    aria-label='Enregistrer un message vocal'
-                    className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-main-accent text-white transition hover:brightness-90 active:scale-95'
-                    onClick={() => void startRecording()}
-                    type='button'
-                  >
-                    <AudioWaveIcon className='h-4 w-4' />
-                  </button>
-                )}
+                ) : null}
               </div>
 
               <input
@@ -1938,7 +1393,6 @@ export function Conversation({
                 type='file'
               />
             </div>
-          )}
         </div>
       ) : (
         <div className='border-t border-light-border px-3 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] dark:border-dark-border md:px-4'>

@@ -313,7 +313,12 @@ export function InputForm({
     handleFocus();
   };
 
-  const isVisibilityShown = visited && !reply && !replyModal && !loading;
+  const placeholder =
+    reply || replyModal
+      ? 'Publiez votre réponse'
+      : modal
+      ? 'Écris quelque chose…'
+      : 'Quoi de neuf ?';
 
   return (
     <div
@@ -321,18 +326,7 @@ export function InputForm({
       className='flex min-h-[48px] w-full min-w-0 flex-col justify-center gap-4'
     >
       <div className='flex flex-col gap-6'>
-        {isVisibilityShown && (
-          <motion.button
-            type='button'
-            className='custom-button accent-tab accent-bg-tab flex cursor-not-allowed items-center gap-1
-                       self-start border border-light-line-reply py-0 px-3 text-main-accent
-                       hover:bg-main-accent/10 active:bg-main-accent/20 dark:border-light-secondary'
-            {...fromTop}
-          >
-            <p className='font-bold'>Tout le monde</p>
-            <MaterialIcon className='h-4 w-4' iconName='keyboard_arrow_down' />
-          </motion.button>
-        )}
+
         <div className='flex min-w-0 items-center gap-3'>
           {recording ? (
             /* L'enregistreur prend la place du texte, dans la même rangée :
@@ -343,22 +337,19 @@ export function InputForm({
               <div className='relative min-w-0 flex-1'>
                 <TextArea
                   id={formId}
-                  className='relative z-10 w-full min-w-0 resize-none break-all
-                         bg-transparent py-1 text-xl leading-tight
+                  className='relative z-10 w-full min-w-0 resize-none overflow-hidden break-all
+                         bg-transparent py-1 text-[17px] leading-tight
                          text-transparent caret-light-primary outline-none
                          placeholder:text-transparent dark:caret-dark-primary'
                   value={inputValue}
-                  placeholder={
-                    reply || replyModal
-                      ? 'Publiez votre réponse'
-                      : 'Que se passe-t-il ?'
-                  }
+                  placeholder={placeholder}
                   onBlur={handleShowHideNav(true)}
                   /* Sur téléphone, la zone de saisie démarre un peu plus
-                     haute : on écrit plus confortablement au doigt. Sur
-                     ordinateur et tablette, elle reste compacte tant
-                     qu'elle est vide. */
-                  minRows={isMobile ? 2 : 1}
+                     haute : on écrit plus confortablement au doigt. Dans la
+                     fenêtre de publication, elle réserve plusieurs lignes
+                     vides, comme dans la référence. Sur ordinateur et
+                     tablette, elle reste compacte tant qu'elle est vide. */
+                  minRows={isMobile ? (modal ? 4 : 2) : 1}
                   maxRows={isUploadingImages ? 5 : 15}
                   onFocus={handleFormFocus}
                   onPaste={handleImageUpload}
@@ -382,14 +373,12 @@ export function InputForm({
                     de texte : les liens y sont bleus sans décaler le texte. */}
                 <span className='pointer-events-none absolute inset-0 py-1'>
                   {!inputValue ? (
-                    <span className='block text-xl leading-tight text-light-secondary dark:text-dark-secondary'>
-                      {reply || replyModal
-                        ? 'Publiez votre réponse'
-                        : 'Que se passe-t-il ?'}
+                    <span className='block text-[17px] leading-tight text-light-secondary dark:text-dark-secondary'>
+                      {placeholder}
                     </span>
                   ) : (
                     <ComposerText
-                      className='block break-all text-xl leading-tight text-light-primary dark:text-dark-primary'
+                      className='block break-all text-[17px] leading-tight text-light-primary dark:text-dark-primary'
                       text={inputValue}
                     />
                   )}
@@ -416,21 +405,7 @@ export function InputForm({
         </div>
       </div>
       {children}
-      {isVisibilityShown && (
-        <motion.div
-          className='flex border-b border-light-border pb-2 dark:border-dark-border'
-          {...fromBottom}
-        >
-          <button
-            type='button'
-            className='custom-button accent-tab accent-bg-tab flex cursor-not-allowed items-center gap-1 py-0
-                       px-3 text-main-accent hover:bg-main-accent/10 active:bg-main-accent/20'
-          >
-            <MaterialIcon className='h-4 w-4' iconName='public' />
-            <p className='font-bold'>Tout le monde peut répondre</p>
-          </button>
-        </motion.div>
-      )}
+
     </div>
   );
 }

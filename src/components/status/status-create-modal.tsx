@@ -20,7 +20,6 @@ import {
 import { isVideoMedia } from '@lib/types/status';
 import { useWindow } from '@lib/context/window-context';
 import type { PanInfo, Variants } from 'framer-motion';
-import { useDragControls } from 'framer-motion';
 import { Modal } from '@components/modal/modal';
 import { Button } from '@components/ui/button';
 import { MaterialIcon } from '@components/ui/material-icon';
@@ -73,7 +72,7 @@ const allowedContents: readonly string[] = [
   'Un statut texte, avec un lien facultatif.',
   'Une couleur de fond et une couleur de texte choisies dans la palette, ou une couleur personnalisée.',
   'Une durée d’affichage propre à ce statut : chaque statut peut rester plus ou moins longtemps à l’écran.',
-  'La couleur du trait (barre de progression) suit la couleur d’accent d’Inspiration.'
+  'La couleur du trait (barre de progression) suit la couleur d’accent de My Espace.'
 ];
 
 /* Ce qui n'est pas accepté. */
@@ -199,13 +198,13 @@ function Acknowledgement({
 }
 
 const sheetAnimation: Variants = {
-  initial: { opacity: 0, y: '100%' },
+  initial: { y: '100%' },
   animate: {
     opacity: 1,
     y: 0,
     transition: { type: 'spring', damping: 30, stiffness: 300 }
   },
-  exit: { opacity: 0, y: '100%', transition: { duration: 0.2 } }
+  exit: { y: '100%', transition: { duration: 0.2 } }
 };
 
 export function StatusCreateModal({
@@ -220,7 +219,6 @@ export function StatusCreateModal({
   const isSheet = width < 1024;
 
   const inputFileRef = useRef<HTMLInputElement>(null);
-  const dragControls = useDragControls();
 
   const [step, setStep] = useState<Step>('conditions');
   const [hasRead, setHasRead] = useState(false);
@@ -445,7 +443,6 @@ export function StatusCreateModal({
           : ''
       }`}
       drag={isSheet ? 'y' : undefined}
-      dragControls={isSheet ? dragControls : undefined}
       dragListener={false}
       dragSnapToOrigin
       dragUp={160}
@@ -453,16 +450,6 @@ export function StatusCreateModal({
       open={open}
       closeModal={handleClose}
     >
-      {isSheet && (
-        <button
-          aria-label='Faire glisser la fenêtre vers le bas ou vers le haut'
-          className='flex w-full touch-none justify-center py-3 lg:hidden'
-          onPointerDown={(event) => dragControls.start(event.nativeEvent)}
-          type='button'
-        >
-          <span className='h-1 w-10 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-        </button>
-      )}
       <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]'>
         <StepIndicator step={stepIndex} steps={visibleSteps} />
 
@@ -760,7 +747,7 @@ export function StatusCreateModal({
 
             <p className='text-xs leading-5 text-light-secondary dark:text-dark-secondary'>
               La couleur du trait — la barre de progression en haut de l’écran —
-              suit la couleur d’accent d’Inspiration.
+              suit la couleur d’accent de My Espace.
             </p>
 
             <div className='flex flex-col-reverse gap-2 xs:flex-row xs:justify-end'>

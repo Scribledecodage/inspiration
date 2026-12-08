@@ -51,12 +51,6 @@ const fallbackGifs: GifResult[] = [
     type: 'image/gif'
   },
   {
-    id: 'gif-dance',
-    src: 'https://media.giphy.com/media/8m4R4pvViWtRpgj1jH/giphy.gif',
-    alt: 'GIF danse',
-    type: 'image/gif'
-  },
-  {
     id: 'gif-thanks',
     src: 'https://media.giphy.com/media/3oEdva9BUHPIs2SkGk/giphy.gif',
     alt: 'GIF merci',

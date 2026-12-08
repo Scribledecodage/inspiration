@@ -1,7 +1,7 @@
 {
   "id": "desktop-app-1-0-2",
-  "title": "Inspiration est disponible sur votre ordinateur",
-  "body": "L’application de bureau d’Inspiration est arrivée.\n\nElle reprend tout le site : publications, messagerie, chaînes, notifications, statuts… et elle se met à jour toute seule au démarrage.\n\nLe fichier se téléchargera directement depuis cette page : vous ne quittez pas Inspiration.\n\nSi l’installation vous le demande, autorisez simplement le programme à s’exécuter — c’est l’installateur signé de l’équipe Inspiration.",
+  "title": "My Space est disponible sur votre ordinateur",
+  "body": "L’application de bureau de My Space est arrivée.\n\nElle reprend tout le site : publications, messagerie, chaînes, notifications, statuts… et elle se met à jour toute seule au démarrage.\n\nLe fichier se téléchargera directement depuis cette page : vous ne quittez pas My Space.\n\nSi l’installation vous le demande, autorisez simplement le programme à s’exécuter — c’est l’installateur signé de l’équipe My Space.",
   "type": "announcement",
   "link": "/api/download/desktop",
   "linkLabel": "Télécharger pour Windows",

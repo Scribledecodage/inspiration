@@ -1,8 +1,5 @@
 import { useState } from 'react';
-import {
-  TrendsLayout,
-  ProtectedLayout
-} from '@components/layout/common-layout';
+import { TrendsLayout } from '@components/layout/common-layout';
 import { MainLayout } from '@components/layout/main-layout';
 import { SEO } from '@components/common/seo';
 import { MainHeader } from '@components/home/main-header';
@@ -32,13 +29,13 @@ import type { Conversation as ConversationData } from '@lib/types/message';
 import type { User } from '@lib/types/user';
 
 const composeSheetAnimation: Variants = {
-  initial: { opacity: 0, y: '100%' },
+  initial: { y: '100%' },
   animate: {
     opacity: 1,
     y: 0,
     transition: { type: 'spring', damping: 30, stiffness: 300 }
   },
-  exit: { opacity: 0, y: '100%', transition: { duration: 0.2 } }
+  exit: { y: '100%', transition: { duration: 0.2 } }
 };
 
 export default function Discover(): JSX.Element {
@@ -122,15 +119,15 @@ export default function Discover(): JSX.Element {
 
   return (
     <MainContainer>
-      <SEO title='Découvrir / Netblog' />
-      <MainHeader useMobileSidebar title='Découvrir' />
+      <SEO title='Rechercher / My Espace' />
+      <MainHeader useMobileSidebar title='Rechercher' />
       <section className='flex flex-col gap-4 p-4'>
         <StatusOwnCard />
 
         {/* Créer votre chaîne */}
         <div className='flex flex-col gap-2'>
           <div className='flex items-center justify-between'>
-            <h2 className='text-xl font-bold text-light-primary dark:text-dark-primary'>
+            <h2 className='section-title'>
               Créer votre chaîne
             </h2>
             <button
@@ -151,7 +148,7 @@ export default function Discover(): JSX.Element {
 
         {/* Vos chaînes */}
         <div className='flex flex-col gap-2'>
-          <h2 className='text-xl font-bold text-light-primary dark:text-dark-primary'>
+          <h2 className='section-title'>
             Vos chaînes
           </h2>
           {!channels || channels.length === 0 ? (
@@ -193,7 +190,7 @@ export default function Discover(): JSX.Element {
 
         {/* Découvrir des chaînes */}
         <div className='flex flex-col gap-2'>
-          <h2 className='text-xl font-bold text-light-primary dark:text-dark-primary'>
+          <h2 className='section-title'>
             Découvrir des chaînes
           </h2>
           {!publicChannels || publicChannels.length === 0 ? (
@@ -268,12 +265,7 @@ export default function Discover(): JSX.Element {
         open={open}
         closeModal={closeModal}
       >
-        <Input
-          modal
-          closeModal={closeModal}
-          sheetHandle
-          dragControls={dragControls}
-        />
+        <Input modal closeModal={closeModal} />
       </Modal>
 
       {/* Création d'une chaîne */}
@@ -286,9 +278,7 @@ export default function Discover(): JSX.Element {
 }
 
 Discover.getLayout = (page: ReactElement): ReactNode => (
-  <ProtectedLayout>
-    <MainLayout>
-      <TrendsLayout>{page}</TrendsLayout>
-    </MainLayout>
-  </ProtectedLayout>
+  <MainLayout>
+    <TrendsLayout>{page}</TrendsLayout>
+  </MainLayout>
 );

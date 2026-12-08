@@ -161,21 +161,17 @@ export function ViewTweet(tweet: ViewTweetProps): JSX.Element {
             viewTweet
             reply={reply}
             userId={userId}
-            isOwner={isOwner}
             tweetId={tweetId}
             userLikes={userLikes}
             userRetweets={userRetweets}
             userReplies={userReplies}
             views={views}
             openModal={openModal}
-            text={text}
-            name={name}
-            username={username}
-            photoURL={photoURL}
-            previewImage={images?.[0]?.src}
           />
         </div>
-        <Input reply parent={{ id: tweetId, username: username }} />
+        {/* Sans compte, la barre de réponse n'est pas affichée : on peut
+            seulement lire la publication et ses commentaires. */}
+        {user && <Input reply parent={{ id: tweetId, username: username }} />}
       </div>
     </motion.article>
   );

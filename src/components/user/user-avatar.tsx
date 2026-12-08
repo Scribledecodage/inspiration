@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import cn from 'clsx';
-import { getAvatarSrc } from '@lib/media';
+import { getAvatarSrc, hasCustomAvatar } from '@lib/media';
 import {
   getAvatarShapeClass,
   getAvatarFrameDecoration
 } from '@lib/avatar-shape';
 import { useAuth } from '@lib/context/auth-context';
 import { useTheme } from '@lib/context/theme-context';
+import { DefaultAvatar } from './default-avatar';
 import type { AvatarShape, AvatarFrame } from '@lib/types/theme';
 
 type UserAvatarProps = {
@@ -14,7 +15,11 @@ type UserAvatarProps = {
   alt: string;
   size?: number;
   username?: string;
+  userId?: string;
   className?: string;
+  /** Graine de l'avatar par défaut (couleur + lettre) quand il n'y a ni photo
+      ni pseudo cliquable. */
+  defaultName?: string;
   gender?: 'homme' | 'femme' | 'autre';
   shape?: AvatarShape;
   frame?: AvatarFrame;
@@ -27,6 +32,7 @@ export function UserAvatar({
   size,
   username,
   className,
+  defaultName,
   gender,
   shape,
   frame,
@@ -36,6 +42,8 @@ export function UserAvatar({
   const { avatarShape: globalShape } = useTheme();
   const pictureSize = size ?? 48;
   const avatarSrc = getAvatarSrc(src, gender);
+  /* Pas de photo : le rond bleu avec l'arobase remplace l'image. */
+  const hasPhoto = hasCustomAvatar(src);
 
   /* La forme et la bordure choisies dans « Personnalisation » sont
      personnelles : elles ne s'appliquent qu'à notre propre avatar. Les
@@ -81,32 +89,45 @@ export function UserAvatar({
             rond) : la photo est découpée dans cette forme. */}
         <span
           className={cn(
-            'relative block overflow-hidden bg-main-search-background',
-            shapeClass
+            'relative block overflow-hidden',
+            hasPhoto ? 'bg-main-search-background' : 'rounded-full',
+            hasPhoto && shapeClass
           )}
           style={{
             width: pictureSize,
             height: pictureSize,
-            // Always show the default avatar behind the picture, so a person
-            // without a photo (or with a broken one) never gets an empty box.
-            backgroundImage: `url("${fallbackAvatar}")`,
-            backgroundPosition: 'center',
-            backgroundSize: 'cover'
+            ...(hasPhoto
+              ? {
+                  // Always show the default avatar behind the picture, so a
+                  // person with a broken photo never gets an empty box.
+                  backgroundImage: `url("${fallbackAvatar}")`,
+                  backgroundPosition: 'center',
+                  backgroundSize: 'cover'
+                }
+              : {})
           }}
         >
-          <img
-            className='user-avatar-img block h-full w-full object-cover'
-            src={avatarSrc}
-            /* `alt` reste vide : une image cassée (anciennes photos stockées
-               sur un hébergeur indisponible) ne doit jamais afficher le nom
-               ou sa première lettre à la place de la photo. Le nom reste
-               annoncé aux lecteurs d'écran via l'`aria-label` du lien. */
-            alt=''
-            width={pictureSize}
-            height={pictureSize}
-            onError={handleImageError}
-          />
-          {frameDecoration && (
+          {hasPhoto ? (
+            <img
+              className='user-avatar-img block h-full w-full object-cover'
+              src={avatarSrc}
+              /* `alt` reste vide : une image cassée (anciennes photos stockées
+                 sur un hébergeur indisponible) ne doit jamais afficher le nom
+                 ou sa première lettre à la place de la photo. Le nom reste
+                 annoncé aux lecteurs d'écran via l'`aria-label` du lien. */
+              alt=''
+              width={pictureSize}
+              height={pictureSize}
+              onError={handleImageError}
+            />
+          ) : (
+            <DefaultAvatar
+              fill
+              size={pictureSize}
+              name={username ?? defaultName}
+            />
+          )}
+          {hasPhoto && frameDecoration && (
             <img
               className='pointer-events-none absolute inset-0 h-full w-full object-cover'
               src={frameDecoration}

@@ -184,11 +184,6 @@ export function CameraModal({
             role='dialog'
             aria-label='Se prendre en photo'
           >
-            <span
-              className='mx-auto mb-3 h-1 w-8 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50 xs:hidden'
-              aria-hidden='true'
-            />
-
             <header className='mb-4 flex items-start justify-between gap-4'>
               <div className='flex flex-col'>
                 <h2 className='text-base font-bold text-light-primary dark:text-dark-primary'>

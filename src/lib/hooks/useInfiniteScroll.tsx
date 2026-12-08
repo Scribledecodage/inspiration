@@ -55,7 +55,7 @@ export function useInfiniteScroll<T>(
 
   const { data, loading, fromCache } = useCollection(
     query(collection, ...[...(queryConstraints ?? []), limit(tweetsLimit)]),
-    fetchOptions
+    { ...fetchOptions, keepLongest: true }
   );
 
   useEffect(() => {

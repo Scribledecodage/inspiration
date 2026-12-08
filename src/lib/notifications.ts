@@ -1,6 +1,7 @@
 import { doc, setDoc } from 'firebase/firestore';
 import { userNotificationsCollection } from '@lib/firebase/collections';
 import { AI_USER_ID } from '@lib/mentions';
+import type { NotificationActor } from './types/notification';
 
 export type NotificationKind = 'reply' | 'mention' | 'message';
 
@@ -15,7 +16,8 @@ export async function notifyUser(
   userId: string | null | undefined,
   kind: NotificationKind,
   title: string,
-  body: string
+  body: string,
+  actor?: NotificationActor | null
 ): Promise<void> {
   /* L'assistant ne reçoit pas de notification : il ne peut ni les lire, ni
      y répondre. */
@@ -30,7 +32,8 @@ export async function notifyUser(
       body,
       type: kind,
       createdAt: Date.now(),
-      read: false
+      read: false,
+      ...(actor ? { actor } : {})
     });
   } catch {
     /* Une notification qui n'arrive pas ne doit jamais empêcher la

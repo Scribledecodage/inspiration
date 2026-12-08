@@ -1,4 +1,4 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import {
   PeopleLayout,
   ProtectedLayout
@@ -58,7 +58,7 @@ export default function Lists(): JSX.Element {
 
   return (
     <MainContainer>
-      <SEO title='Listes / Netblog' />
+      <SEO title='Listes / My Espace' />
       <MainHeader useMobileSidebar title='Listes' />
       <section className='flex flex-col gap-3 p-4'>
         <p className='text-sm text-light-secondary dark:text-dark-secondary'>

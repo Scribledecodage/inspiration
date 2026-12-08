@@ -1,0 +1,293 @@
+/* Barre d'outils de l'application de bureau.
+ *
+ * Elle est volontairement fine et discrète : elle ne doit pas transformer
+ * l'interface du site. Toutes ses couleurs passent par des variables CSS,
+ * pour pouvoir être personnalisées dans l'éditeur « CSS ». */
+
+:root {
+  --desktop-toolbar-height: 34px;
+  --desktop-toolbar-background: rgb(var(--main-background) / 92%);
+  --desktop-toolbar-border: rgb(var(--light-border));
+  --desktop-toolbar-text: rgb(var(--light-secondary));
+  --desktop-toolbar-strong: rgb(var(--light-primary));
+}
+
+html.dark {
+  --desktop-toolbar-border: rgb(var(--dark-border));
+  --desktop-toolbar-text: rgb(var(--dark-secondary));
+  --desktop-toolbar-strong: rgb(var(--dark-primary));
+}
+
+html.has-desktop-toolbar body {
+  padding-bottom: var(--desktop-toolbar-height);
+}
+
+.desktop-toolbar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: var(--desktop-toolbar-height);
+  padding: 0 10px;
+  border-top: 1px solid var(--desktop-toolbar-border);
+  background: var(--desktop-toolbar-background);
+  backdrop-filter: blur(14px);
+  color: var(--desktop-toolbar-text);
+  font-family: var(--font-main);
+  font-size: 12px;
+  line-height: 1;
+  user-select: none;
+}
+
+.desktop-toolbar-brand,
+.desktop-toolbar-icon-button,
+.desktop-toolbar-text-button,
+.desktop-toolbar-reopen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.desktop-toolbar-brand {
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  color: rgb(var(--main-accent));
+  font-weight: 800;
+}
+
+.desktop-toolbar-brand:hover,
+.desktop-toolbar-icon-button:hover {
+  background: rgb(var(--light-primary) / 7%);
+  color: var(--desktop-toolbar-strong);
+}
+
+html.dark .desktop-toolbar-brand:hover,
+html.dark .desktop-toolbar-icon-button:hover {
+  background: rgb(var(--dark-primary) / 9%);
+}
+
+.desktop-toolbar-icon-button {
+  width: 25px;
+  height: 25px;
+  border-radius: 7px;
+}
+
+.desktop-toolbar-separator {
+  width: 1px;
+  height: 16px;
+  background: var(--desktop-toolbar-border);
+}
+
+.desktop-toolbar-version {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--desktop-toolbar-strong);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.desktop-toolbar-code {
+  color: var(--desktop-toolbar-text);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.desktop-toolbar-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgb(var(--light-primary) / 5%);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+html.dark .desktop-toolbar-state {
+  background: rgb(var(--dark-primary) / 7%);
+}
+
+.desktop-toolbar-state::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+.desktop-toolbar-state-ok {
+  color: rgb(var(--accent-green));
+}
+
+.desktop-toolbar-state-available {
+  color: rgb(var(--main-accent));
+}
+
+.desktop-toolbar-state-error {
+  color: rgb(var(--accent-red));
+}
+
+.desktop-toolbar-spacer {
+  flex: 1;
+}
+
+.desktop-toolbar-note {
+  max-width: 280px;
+  overflow: hidden;
+  color: var(--desktop-toolbar-text);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desktop-toolbar-reopen {
+  position: fixed;
+  bottom: 8px;
+  left: 10px;
+  z-index: 45;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--desktop-toolbar-border);
+  border-radius: 999px;
+  background: var(--desktop-toolbar-background);
+  backdrop-filter: blur(14px);
+  color: var(--desktop-toolbar-text);
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 12%);
+}
+
+.desktop-toolbar-reopen:hover {
+  color: var(--desktop-toolbar-strong);
+}
+
+.desktop-toolbar-panel {
+  position: fixed;
+  bottom: calc(var(--desktop-toolbar-height) + 8px);
+  left: 10px;
+  z-index: 46;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(560px, calc(100vw - 20px));
+  padding: 14px;
+  border: 1px solid var(--desktop-toolbar-border);
+  border-radius: 14px;
+  background: rgb(var(--main-background));
+  box-shadow: 0 18px 50px rgb(0 0 0 / 22%);
+}
+
+html.dark .desktop-toolbar-panel {
+  box-shadow: 0 18px 50px rgb(0 0 0 / 45%);
+}
+
+.desktop-toolbar-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.desktop-toolbar-panel-title {
+  margin: 0;
+  color: var(--desktop-toolbar-strong);
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.desktop-toolbar-panel-subtitle {
+  margin: 3px 0 0;
+  color: var(--desktop-toolbar-text);
+  font-size: 11px;
+}
+
+.desktop-toolbar-editor {
+  width: 100%;
+  min-height: 168px;
+  max-height: 42vh;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--desktop-toolbar-border);
+  border-radius: 10px;
+  background: rgb(var(--light-search-background));
+  color: var(--desktop-toolbar-strong);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  outline: none;
+  tab-size: 2;
+}
+
+.desktop-toolbar-editor:focus {
+  border-color: rgb(var(--main-accent));
+  box-shadow: 0 0 0 3px rgb(var(--main-accent) / 16%);
+}
+
+html.dark .desktop-toolbar-editor {
+  background: rgb(var(--dark-search-background));
+}
+
+.desktop-toolbar-panel-footer {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.desktop-toolbar-panel-count {
+  flex: 1;
+  color: var(--desktop-toolbar-text);
+  font-size: 11px;
+}
+
+.desktop-toolbar-text-button {
+  padding: 6px 10px;
+  border-radius: 999px;
+  color: var(--desktop-toolbar-text);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.desktop-toolbar-text-button:hover {
+  background: rgb(var(--light-primary) / 7%);
+  color: var(--desktop-toolbar-strong);
+}
+
+html.dark .desktop-toolbar-text-button:hover {
+  background: rgb(var(--dark-primary) / 8%);
+}
+
+.desktop-toolbar-text-button-accent {
+  color: rgb(var(--main-accent));
+}
+
+@media (max-width: 720px) {
+  .desktop-toolbar-note {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .desktop-toolbar-state {
+    display: none;
+  }
+
+  .desktop-toolbar-code {
+    display: none;
+  }
+}

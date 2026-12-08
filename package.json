@@ -3,14 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "engines": {
-    "node": ">=22"
+    "node": "24.x"
   },
   "scripts": {
     "emulators": "node scripts/start-emulators.cjs",
     "emulators:migrate": "node scripts/migrate-firestore-to-emulator.cjs",
-    "dev": "next dev -p 80",
+    "dev": "next dev -p 3000",
     "dev:emulators": "concurrently npm:dev npm:emulators",
-    "icons:material": "node scripts/generate-material-icons.cjs",
+    "icons": "node scripts/generate-phosphor-icon.cjs",
     "build": "next build",
     "start": "next start",
     "format": "prettier --check .",
@@ -22,6 +22,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1152.0",
     "@headlessui/react": "^1.7.2",
+    "@solar-icons/react": "^2.8.0",
     "@supabase/supabase-js": "^2.116.0",
     "clsx": "^1.2.1",
     "firebase": "^9.9.4",
@@ -29,6 +30,7 @@
     "katex": "^0.16.47",
     "lamejs": "^1.2.1",
     "linkpeek": "^2.1.5",
+    "mapbox-gl": "^3.36.1",
     "next": "^12.3.0",
     "react": "18.2.0",
     "react-dom": "18.2.0",

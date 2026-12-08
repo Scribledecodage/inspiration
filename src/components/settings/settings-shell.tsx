@@ -36,7 +36,7 @@ export function SettingsShell({
     <>
       <SEO title={seoTitle} />
       <div className='flex flex-col'>
-        <header className='border-b border-light-border/70 px-4 py-5 dark:border-dark-border/70 xs:px-6'>
+        <header className='border-b border-light-border px-4 py-5 dark:border-dark-border xs:px-6'>
           <div className='flex items-start gap-3'>
             {asPath !== '/settings' && (
               <button
@@ -50,7 +50,7 @@ export function SettingsShell({
               </button>
             )}
             <div className='min-w-0'>
-              <h1 className='text-[1.25rem] leading-tight text-light-primary dark:text-dark-primary'>
+              <h1 className='section-title-lg'>
                 {title}
               </h1>
               {description && (

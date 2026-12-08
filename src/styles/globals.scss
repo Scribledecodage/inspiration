@@ -3,6 +3,20 @@
 @tailwind utilities;
 
 @layer base {
+  .material-symbols-rounded {
+    font-family: 'Material Symbols Rounded';
+    font-style: normal;
+    font-weight: normal;
+    font-feature-settings: 'liga';
+    -webkit-font-feature-settings: 'liga';
+    -webkit-font-smoothing: antialiased;
+    font-variant: normal;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+    word-wrap: normal;
+  }
+
   :root {
     --main-background: var(--light-background);
     --main-search-background: var(--light-search-background);
@@ -33,7 +47,8 @@
     --light-line-reply: 207 217 222;
 
     --accent-yellow: 255 213 0;
-    --accent-blue: 29 155 240;
+    /* Le bleu choisi pour le site. */
+    --accent-blue: 29 161 242;
     --accent-indigo: 79 70 229;
     --accent-pink: 249 26 130;
     --accent-purple: 120 87 255;
@@ -42,7 +57,8 @@
     --accent-green: 0 184 122;
 
     --font-main: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --font-title: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-title: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system,
+      'Segoe UI', sans-serif;
   }
 
   /* Clair : texte très sombre sur blanc, pour une lisibilité nette. */
@@ -68,45 +84,67 @@
     --dark-line-reply: 59 64 69;
   }
 
-  /* Fine transparent scrollbar */
-  ::-webkit-scrollbar {
-    width: 5px;
-    height: 5px;
+  /* Barre discrète, avec une poignée translucide qui s'élargit au survol. */
+  :root {
+    --scrollbar-thumb: rgb(var(--light-secondary) / 0.24);
+    --scrollbar-thumb-hover: rgb(var(--light-secondary) / 0.52);
   }
-  ::-webkit-scrollbar-track {
+
+  html.dark {
+    --scrollbar-thumb: rgb(var(--dark-secondary) / 0.28);
+    --scrollbar-thumb-hover: rgb(var(--dark-secondary) / 0.56);
+  }
+
+  * {
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+    scrollbar-width: auto;
+  }
+
+  *::-webkit-scrollbar {
+    width: 14px;
+    height: 14px;
+    transition: width 180ms ease, height 180ms ease;
+  }
+
+  *::-webkit-scrollbar:hover {
+    width: 18px;
+    height: 18px;
+  }
+
+  *::-webkit-scrollbar-track {
     background: transparent;
   }
-  ::-webkit-scrollbar-thumb {
-    background: rgba(140, 150, 160, 0.22);
-    border-radius: 9999px;
-    transition: background-color 0.2s ease;
+
+  *::-webkit-scrollbar-thumb {
+    border: 0;
+    border-radius: 0 !important;
+    background-color: var(--scrollbar-thumb);
+    background-clip: border-box;
+    opacity: 1;
   }
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgba(140, 150, 160, 0.45);
+
+  *::-webkit-scrollbar-thumb:hover {
+    border-radius: 0 !important;
+    background-color: var(--scrollbar-thumb-hover);
   }
-  /* Aucune flèche (bouton haut / bas) aux extrémités de la barre de défilement */
-  ::-webkit-scrollbar-button,
-  ::-webkit-scrollbar-button:vertical:start:decrement,
-  ::-webkit-scrollbar-button:vertical:end:increment,
-  ::-webkit-scrollbar-button:horizontal:start:decrement,
-  ::-webkit-scrollbar-button:horizontal:end:increment {
-    display: none;
-    width: 0;
-    height: 0;
-    background: transparent;
+
+  .feed-divider {
+    border-color: rgb(229 234 237);
   }
-  ::-webkit-scrollbar-corner {
-    background: transparent;
+
+  html.dark .feed-divider {
+    border-color: rgb(60 68 75);
   }
-  /* Les propriétés standard ci-dessous désactivent, dans Chrome / Edge, toute la
-     personnalisation ::-webkit-scrollbar ci-dessus : la barre redevient celle du
-     navigateur, avec ses flèches. On les réserve donc aux navigateurs qui ne
-     connaissent pas les pseudo-éléments (Firefox, où il n'y a aucune flèche). */
-  @supports not selector(::-webkit-scrollbar) {
-    * {
-      scrollbar-width: thin;
-      scrollbar-color: rgba(140, 150, 160, 0.25) transparent;
-    }
+
+  html.scrollbars-idle,
+  html.scrollbars-idle * {
+    scrollbar-color: transparent transparent;
+  }
+
+  html.scrollbars-idle::-webkit-scrollbar-thumb,
+  html.scrollbars-idle *::-webkit-scrollbar-thumb {
+    background-color: transparent;
+    opacity: 0;
   }
 
   a,
@@ -122,6 +160,17 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* Texte sélectionné à la couleur d'accent (interrupteur dans Apparence). */
+  html.selection-accent ::selection {
+    background-color: rgb(var(--main-accent));
+    color: #fff;
+  }
+
+  html.selection-accent ::-moz-selection {
+    background-color: rgb(var(--main-accent));
+    color: #fff;
+  }
+
   h1,
   h2,
   h3,
@@ -133,7 +182,9 @@
 
   html {
     background-color: rgb(var(--main-background));
-    scrollbar-gutter: stable;
+    /* Pas de `scrollbar-gutter: stable` : il laissait une bande blanche
+       plus large à l'ouverture des fenêtres. La compensation se fait par
+       la bibliothèque (padding-right) à l'ouverture/fermeture. */
     /* Hauteur de la barre du haut, sur ordinateur. Les éléments qui se
        calent dessous (la messagerie, les notifications) lisent cette
        variable : la hauteur de la barre peut changer sans qu'un seul pixel
@@ -147,6 +198,102 @@
 }
 
 @layer components {
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Barre des fenêtres superposées : le même rectangle vertical discret que
+     la page, sans l'élargissement au survol qui décalait le contenu. */
+  /* Masque la barre native seulement là où notre barre animée s'affiche
+     (souris) : sur écran tactile, la barre du navigateur reste. */
+  @media (pointer: fine) {
+    .hide-native-scrollbar {
+      scrollbar-width: none;
+    }
+
+    .hide-native-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  /* Barre de défilement animée de la page. La barre native est retirée :
+     l'overlay occupe alors le vrai bord droit de la fenêtre, et rien ne
+     peut le recouvrir. Le défilement, lui, reste natif. */
+  html.overlay-scrollbar-active {
+    scrollbar-width: none;
+  }
+
+  html.overlay-scrollbar-active::-webkit-scrollbar {
+    display: none;
+  }
+
+  .overlay-scrollbar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    width: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 280ms ease;
+  }
+
+  .overlay-scrollbar[data-visible='true'] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .overlay-scrollbar[data-hidden='true'] {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* Variante embarquée dans une fenêtre : la barre se cale sur le bord droit
+     de son conteneur au lieu de celui de la fenêtre. */
+  .overlay-scrollbar--inline {
+    position: absolute;
+  }
+
+  /* Plus fine sur les petits écrans. */
+  @media (max-width: 640px) {
+    .overlay-scrollbar {
+      width: 10px;
+    }
+  }
+
+  .overlay-scrollbar-thumb {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 100%;
+    background-color: var(--scrollbar-thumb);
+    will-change: transform, height;
+    transition: background-color 200ms ease, width 180ms ease;
+  }
+
+  .overlay-scrollbar-thumb:hover,
+  .overlay-scrollbar[data-dragging='true'] .overlay-scrollbar-thumb {
+    width: 18px;
+    background-color: var(--scrollbar-thumb-hover);
+  }
+
+  /* Sur écran tactile, le navigateur gère déjà sa barre éphémère. */
+  @media (pointer: coarse) {
+    .overlay-scrollbar {
+      display: none;
+    }
+  }
+
+  .aside-shell > footer {
+    display: none !important;
+  }
+
   .hover-animation {
     @apply transition-colors duration-200;
   }
@@ -158,6 +305,14 @@
   .custom-underline {
     @apply hover-animation underline decoration-transparent outline-none transition [text-decoration-thickness:1px] 
            hover:decoration-inherit focus-visible:decoration-inherit;
+  }
+
+  .section-title {
+    @apply font-title text-xl font-semibold tracking-tight;
+  }
+
+  .section-title-lg {
+    @apply font-title text-xl font-bold tracking-tight;
   }
 
   .main-tab {
@@ -177,6 +332,109 @@
     @apply focus-visible:bg-light-primary/10 dark:focus-visible:bg-dark-primary/10;
   }
 
+  /* Même bascule que le bouton de l'ordinateur : le chapeau tourne et se
+     réduit, l'icône de barre latérale apparaît en sens inverse. */
+  @keyframes mobile-menu-mark-cycle {
+    0%,
+    55% {
+      opacity: 1;
+      transform: rotate(0) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: rotate(-90deg) scale(0.5);
+    }
+  }
+
+  @keyframes mobile-menu-panel-cycle {
+    0%,
+    55% {
+      opacity: 0;
+      transform: rotate(90deg) scale(0.5);
+    }
+    100% {
+      opacity: 1;
+      transform: rotate(0) scale(1);
+    }
+  }
+
+  /* Au repos : le PNG s'affiche, puis devient l'icône sidebar et y reste. */
+  html:not(.mobile-sidebar-open) .mobile-menu-mark {
+    animation: mobile-menu-mark-cycle 4s ease-in-out forwards;
+  }
+
+  html:not(.mobile-sidebar-open) .mobile-menu-panel {
+    animation: mobile-menu-panel-cycle 4s ease-in-out forwards;
+  }
+
+  /* Menu ouvert : on revient au PNG. À la fermeture, l'animation reprend
+     depuis le début. */
+  html.mobile-sidebar-open .mobile-menu-mark {
+    opacity: 1;
+    transform: rotate(0) scale(1);
+  }
+
+  html.mobile-sidebar-open .mobile-menu-panel {
+    opacity: 0;
+    transform: rotate(90deg) scale(0.5);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html:not(.mobile-sidebar-open) .mobile-menu-mark,
+    html:not(.mobile-sidebar-open) .mobile-menu-panel {
+      animation: none;
+    }
+  }
+
+  .app-toast {
+    color: rgb(var(--light-primary));
+    border: 1px solid rgb(var(--light-border));
+  }
+
+  html[data-theme='dark'] .app-toast,
+  html[data-theme='dim'] .app-toast {
+    color: rgb(var(--dark-primary));
+    border-color: rgb(var(--dark-border));
+  }
+
+  .app-toast-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    animation: app-toast-icon-enter 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  @keyframes app-toast-icon-enter {
+    0% {
+      opacity: 0;
+      transform: scale(0.65) rotate(-8deg);
+    }
+    72% {
+      opacity: 1;
+      transform: scale(1.12);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-toast-icon {
+      animation: none;
+    }
+  }
+
+  /* Rangées d'avatars et panneaux qui défilent horizontalement : on masque la
+     barre de défilement pour éviter qu'elle apparaisse au toucher. */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
   .blur-picture {
     @apply hover-animation accent-tab transition hover:brightness-90 active:brightness-100;
   }
@@ -186,34 +444,17 @@
      saccade sur téléphone. On le supprime sous 500 px (fond opaque) — et on
      garde le flou à partir de là, où l'en-tête est à gauche et ne recouvre
      rien. */
-  /* Barre du bas du téléphone : elle s'efface quand on descend dans la page
-     et revient quand on remonte. Limitée au téléphone (sous 500 px) : à
-     partir de là, la barre est sur le côté et ne recouvre rien. */
-  .mobile-bar-hidden {
-    @media (max-width: 499px) {
-      transform: translateY(calc(100% + 0.75rem));
-    }
-  }
-
   /* Barre du haut : totalement transparente. Le contenu qui défile
      dessous se voit, et les icônes qui la traversent restent lisibles.
      Le `@supports` est écrit à la main (et non via `@apply`) : le
      reformatage automatique des classes Tailwind réordonne la liste, et
      Tailwind refuse alors la variante `supports-[…]` dans un `@apply`. */
   .glass-header {
-    @apply bg-transparent backdrop-blur-xl;
+    @apply bg-main-background;
 
-    @supports (backdrop-filter: blur(1px)) {
-      background-color: transparent;
-    }
-
-    /* Sur téléphone, la barre est transparente elle aussi. */
+    /* Sur téléphone, la barre est opaque elle aussi. */
     @media (max-width: 499px) {
-      @apply bg-transparent backdrop-blur-xl;
-
-      @supports (backdrop-filter: blur(1px)) {
-        background-color: transparent;
-      }
+      @apply bg-main-background;
     }
   }
 
@@ -286,19 +527,19 @@
      défilement et sa position. */
   .emoji-picker {
     position: fixed;
-    inset: 0;
-    margin: auto;
+    inset: auto 0 0 0;
+    margin: 0;
     padding: 0;
     opacity: 0;
-    transform: translateY(8px) scale(0.96);
+    transform: translateY(100%);
     transform-origin: bottom center;
-    transition: opacity 140ms ease-out, transform 140ms ease-out,
+    transition: opacity 140ms ease-out, transform 180ms ease-out,
       overlay 140ms allow-discrete, display 140ms allow-discrete;
   }
 
   .emoji-picker:popover-open {
     opacity: 1;
-    transform: none;
+    transform: translateY(0);
   }
 
   /* Une fenêtre native fermée doit être retirée de l'écran : les styles du
@@ -325,28 +566,7 @@
   @starting-style {
     .emoji-picker:popover-open {
       opacity: 0;
-      transform: translateY(8px) scale(0.96);
-    }
-  }
-
-  /* Sur téléphone : la fenêtre remonte du bas de l'écran, et l'on peut la
-     faire glisser vers le bas pour la refermer. */
-  @media (max-width: 639px) {
-    .emoji-picker {
-      inset: auto 0 0 0;
-      margin: 0;
-      max-height: 85dvh;
       transform: translateY(100%);
-    }
-
-    .emoji-picker:popover-open {
-      transform: translateY(0);
-    }
-
-    @starting-style {
-      .emoji-picker:popover-open {
-        transform: translateY(100%);
-      }
     }
   }
 

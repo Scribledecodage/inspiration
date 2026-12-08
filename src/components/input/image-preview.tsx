@@ -1,16 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import cn from 'clsx';
-import { useModal } from '@lib/hooks/useModal';
 import { preventBubbling } from '@lib/utils';
-import { ImageModal } from '@components/modal/image-modal';
-import { Modal } from '@components/modal/modal';
 import { NextImage } from '@components/ui/next-image';
 import { Button } from '@components/ui/button';
 import { MaterialIcon } from '@components/ui/material-icon';
 import { ToolTip } from '@components/ui/tooltip';
+import { Modal } from '@components/modal/modal';
+import { ImageModal } from '@components/modal/image-modal';
 import type { MotionProps } from 'framer-motion';
-import type { ImagesPreview, ImageData } from '@lib/types/file';
+import type { ImagesPreview } from '@lib/types/file';
 
 type ImagePreviewProps = {
   tweet?: boolean;
@@ -57,44 +56,24 @@ export function ImagePreview({
   imagesPreview,
   removeImage
 }: ImagePreviewProps): JSX.Element {
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const [selectedImage, setSelectedImage] = useState<ImageData | null>(null);
-
-  const videoRef = useRef<HTMLVideoElement>(null);
-
-  const { open, openModal, closeModal } = useModal();
-
-  useEffect(() => {
-    const imageData = imagesPreview[selectedIndex];
-    setSelectedImage(imageData);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedIndex]);
-
-  const handleVideoStop = (): void => {
-    if (videoRef.current) videoRef.current.pause();
-  };
-
-  const handleSelectedImage = (index: number, isVideo?: boolean) => () => {
-    if (isVideo) handleVideoStop();
-
-    setSelectedIndex(index);
-    openModal();
-  };
-
-  const handleNextIndex = (type: 'prev' | 'next') => () => {
-    const nextIndex =
-      type === 'prev'
-        ? selectedIndex === 0
-          ? previewCount - 1
-          : selectedIndex - 1
-        : selectedIndex === previewCount - 1
-        ? 0
-        : selectedIndex + 1;
-
-    setSelectedIndex(nextIndex);
-  };
-
   const isTweet = tweet ?? viewTweet;
+
+  /* Le média est ouvert dans la visionneuse de l'application : plus aucun
+     lien ne part vers un nouvel onglet. L'index retenu permet de passer
+     d'une image à l'autre avec les flèches de la visionneuse. */
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+
+  const viewerImage = viewerIndex !== null ? imagesPreview[viewerIndex] : null;
+
+  const openViewer = (index: number) => (): void => setViewerIndex(index);
+
+  const handleNextIndex = (type: 'prev' | 'next') => (): void => {
+    setViewerIndex((current) => {
+      if (current === null) return current;
+      const next = type === 'prev' ? current - 1 : current + 1;
+      return (next + previewCount) % previewCount;
+    });
+  };
 
   /* Une publication qui ne contient qu'une vidéo ne doit pas utiliser la
      grille d'images (hauteur fixe) : le lecteur garde son format d'origine,
@@ -111,200 +90,181 @@ export function ImagePreview({
 
   const singleCompact = singleVideo || singleGif;
 
-  /* Une seule image : elle n'utilise pas la grille (qui impose une hauteur
-     fixe et rogne les images). Elle est placée dans un cadre dont le ratio
-     est celui de l'image quand on le connaît : la place est donc réservée
-     AVANT le chargement, et rien ne bouge quand l'image arrive. */
+  /* Une image seule garde son format d'origine, mais sa taille est
+     volontairement contenue : sur ordinateur comme sur mobile, plusieurs
+     publications restent visibles à l'écran. */
   const singleImage = previewCount === 1 && !singleCompact;
 
-  const singleImageRatio =
-    singleImage && imagesPreview[0]?.width && imagesPreview[0]?.height
-      ? `${imagesPreview[0].width} / ${imagesPreview[0].height}`
-      : undefined;
+  const singleImageSize =
+    'max-h-[170px] xs:max-h-[190px] md:max-h-[210px]';
 
   return (
-    <div
-      className={cn(
-        singleCompact
-          ? 'flex justify-center'
-          : singleImage
-          ? 'relative aspect-[4/3] max-h-[420px] w-full overflow-hidden rounded-2xl bg-light-secondary/30 dark:bg-dark-secondary/30 md:aspect-[16/10]'
-          : cn(
-              'grid grid-cols-2 grid-rows-2 rounded-2xl',
-              viewTweet
-                ? 'h-[35vw] xs:h-[30vw] md:h-[220px]'
-                : 'h-[30vw] xs:h-[25vw] md:h-[200px]',
-              isTweet ? 'gap-0.5' : 'gap-3'
-            ),
-        isTweet && 'mt-2'
-      )}
-      style={singleImageRatio ? { aspectRatio: singleImageRatio } : undefined}
-    >
-      <Modal
-        modalClassName={cn(
-          'flex justify-center w-full items-center relative',
-          isTweet && 'h-full'
+    <>
+      <div
+        className={cn(
+          singleCompact
+            ? 'flex justify-center'
+            : singleImage
+            ? cn(
+                'relative mx-auto flex w-fit max-w-[min(100%,420px)] items-start justify-center overflow-hidden rounded-2xl bg-transparent',
+                singleImageSize
+              )
+            : cn(
+                'grid grid-cols-2 grid-rows-2 rounded-2xl',
+                viewTweet
+                  ? 'h-[30vw] max-h-[200px] xs:h-[26vw] md:h-[200px]'
+                  : 'h-[26vw] max-h-[180px] xs:h-[22vw] md:h-[170px]',
+                isTweet ? 'gap-0.5' : 'gap-2'
+              ),
+          isTweet && 'mt-2'
         )}
-        open={open}
-        closeModal={closeModal}
-        closePanelOnClick
       >
-        <ImageModal
-          tweet={isTweet}
-          imageData={selectedImage as ImageData}
-          previewCount={previewCount}
-          selectedIndex={selectedIndex}
-          handleNextIndex={handleNextIndex}
-        />
-      </Modal>
-      <AnimatePresence mode='popLayout'>
-        {imagesPreview.map(({ id, src, alt }, index) => {
-          const isVideo = imagesPreview[index].type?.includes('video');
-
-          return (
-            <motion.div
-              className={cn(
-                'accent-tab group relative transition-shadow',
-                isTweet
-                  ? postImageBorderRadius[previewCount][index]
-                  : 'rounded-2xl',
-                singleImage
-                  ? 'h-full w-full'
-                  : {
-                      'col-span-2 row-span-2': previewCount === 1,
-                      'row-span-2':
-                        previewCount === 2 ||
-                        (index === 0 && previewCount === 3)
-                    }
-              )}
-              {...(isTweet ? tweetVariants : variants)}
-              layout={!isTweet ? true : false}
-              key={`${id || src}-${index}`}
-            >
-              {singleCompact ? (
-                singleVideo ? (
-                  /* Vidéo seule : lecteur compact, format respecté, jamais coupé. */
-                  <div className='relative overflow-hidden rounded-2xl bg-black/5 dark:bg-white/5'>
+        <AnimatePresence mode='popLayout'>
+          {imagesPreview.map(({ id, src, alt, type }, index) => {
+            const previewKey = `${id || src}-${index}`;
+            const isVideo = type?.toLowerCase().includes('video');
+            const isPng =
+              type?.toLowerCase().split(';')[0] === 'image/png' ||
+              /\.png(?:$|[?#])/i.test(src) ||
+              /\.png$/i.test(alt);
+            return (
+              <motion.div
+                key={previewKey}
+                className={cn(
+                  'group relative transition-shadow',
+                  isTweet
+                    ? postImageBorderRadius[previewCount][index]
+                    : 'rounded-2xl',
+                  singleImage
+                    ? 'h-auto w-fit max-w-full overflow-hidden rounded-2xl'
+                    : {
+                        'col-span-2 row-span-2': previewCount === 1,
+                        'row-span-2':
+                          previewCount === 2 ||
+                          (index === 0 && previewCount === 3)
+                      }
+                )}
+                {...(isTweet ? tweetVariants : variants)}
+                layout={!isTweet ? true : false}
+              >
+                {singleVideo ? (
+                  <div className='relative overflow-hidden rounded-2xl'>
                     <video
-                      ref={videoRef}
                       className={cn(
-                        'block max-h-[45vh] w-auto max-w-full cursor-pointer object-contain',
-                        viewTweet ? 'md:max-h-[320px]' : 'md:max-h-[220px]'
+                        'block max-h-[30vh] w-auto max-w-full object-contain md:max-h-[190px]',
+                        viewTweet ? 'md:max-h-[240px]' : 'md:max-h-[190px]'
                       )}
                       src={src}
                       controls
                       playsInline
                       preload='metadata'
                     />
-                    <button
-                      aria-label='Agrandir la vidéo'
-                      className='absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full
-                               bg-light-primary/75 text-dark-primary opacity-0 backdrop-blur-sm transition
-                               hover:bg-image-preview-hover/75 focus-visible:opacity-100 group-hover:opacity-100'
-                      onClick={preventBubbling(
-                        handleSelectedImage(index, isVideo)
-                      )}
-                      type='button'
-                    >
-                      <MaterialIcon className='h-4 w-4' iconName='north_east' />
-                    </button>
                   </div>
-                ) : (
-                  /* GIF seul : affiché un peu plus petit, sans recadrage. */
-                  <div className='relative overflow-hidden rounded-md bg-light-secondary/10 dark:bg-dark-secondary/10'>
+                ) : singleImage || singleCompact ? (
+                  <button
+                    type='button'
+                    className={cn(
+                      'block h-auto w-fit max-w-full overflow-hidden rounded-2xl',
+                      !isTweet && 'cursor-pointer'
+                    )}
+                    onClick={openViewer(index)}
+                    aria-label='Afficher l’image en grand'
+                  >
                     <img
                       className={cn(
-                        'block max-h-[30vh] w-auto max-w-full cursor-pointer object-contain',
-                        viewTweet ? 'md:max-h-[200px]' : 'md:max-h-[180px]'
+                        'block h-auto w-auto max-w-full rounded-2xl object-contain',
+                        singleImage
+                          ? singleImageSize
+                          : 'max-h-[160px] md:max-h-[180px]'
                       )}
                       src={src}
                       alt={alt}
-                      onClick={preventBubbling(
-                        handleSelectedImage(index, isVideo)
-                      )}
                     />
-                    <button
-                      aria-label='Agrandir le GIF'
-                      className='absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full
-                                  bg-light-primary/75 text-dark-primary opacity-0 backdrop-blur-sm transition
-                                  hover:bg-image-preview-hover/75 focus-visible:opacity-100 group-hover:opacity-100'
-                      onClick={preventBubbling(
-                        handleSelectedImage(index, isVideo)
-                      )}
-                      type='button'
-                    >
-                      <MaterialIcon className='h-4 w-4' iconName='north_east' />
-                    </button>
-                  </div>
-                )
-              ) : (
-                <button
-                  type='button'
-                  className='absolute inset-0 h-full w-full'
-                  onClick={preventBubbling(handleSelectedImage(index, isVideo))}
-                >
-                  {isVideo ? (
-                    <>
-                      <Button
-                        className='visible absolute top-0 right-0 z-10 -translate-x-1 translate-y-1 
-                                 bg-light-primary/75 p-1 opacity-0 backdrop-blur-sm transition
-                                 hover:bg-image-preview-hover/75 group-hover:opacity-100 xs:invisible'
-                      >
-                        <MaterialIcon
-                          className='h-5 w-5'
-                          iconName='north_east'
-                        />
-                      </Button>
-                      <video
-                        ref={videoRef}
-                        className={cn(
-                          `relative h-full w-full cursor-pointer transition 
-                         hover:brightness-75 hover:duration-200`,
-                          isTweet
-                            ? postImageBorderRadius[previewCount][index]
-                            : 'rounded-2xl'
-                        )}
-                        src={src}
-                        controls
-                        muted
-                      />
-                    </>
-                  ) : (
+                  </button>
+                ) : isVideo ? (
+                  <video
+                    className={cn(
+                      'relative h-full w-full object-contain',
+                      isTweet
+                        ? postImageBorderRadius[previewCount][index]
+                        : 'rounded-2xl'
+                    )}
+                    src={src}
+                    controls
+                    muted
+                    playsInline
+                  />
+                ) : isTweet ? (
+                  <button
+                    type='button'
+                    className='absolute inset-0 block h-full w-full'
+                    onClick={openViewer(index)}
+                    aria-label='Afficher l’image en grand'
+                  >
                     <NextImage
-                      className='relative h-full w-full cursor-pointer transition 
-                               hover:brightness-75 hover:duration-200'
-                      imgClassName={cn(
-                        isTweet
-                          ? postImageBorderRadius[previewCount][index]
-                          : 'rounded-2xl'
-                      )}
+                      className='h-full w-full'
+                      imgClassName={postImageBorderRadius[previewCount][index]}
                       previewCount={previewCount}
                       layout='fill'
                       src={src}
                       alt={alt}
-                      useSkeleton={isTweet}
+                      useSkeleton={!isPng}
                     />
-                  )}
-                </button>
-              )}
-              {removeImage && (
-                <Button
-                  className='group absolute top-0 left-0 translate-x-1 translate-y-1
-                           bg-light-primary/75 p-1 backdrop-blur-sm 
-                           hover:bg-image-preview-hover/75'
-                  onClick={preventBubbling(removeImage(id))}
-                >
-                  <MaterialIcon
-                    className='h-5 w-5 text-white'
-                    iconName='close'
-                  />
-                  <ToolTip className='translate-y-2' tip='Supprimer' />
-                </Button>
-              )}
-            </motion.div>
-          );
-        })}
-      </AnimatePresence>
-    </div>
+                  </button>
+                ) : (
+                  <button
+                    type='button'
+                    className='absolute inset-0 block h-full w-full overflow-hidden rounded-2xl'
+                    onClick={openViewer(index)}
+                    aria-label='Afficher l’image en grand'
+                  >
+                    <NextImage
+                      className='absolute inset-0 h-full w-full'
+                      imgClassName='rounded-2xl'
+                      previewCount={previewCount}
+                      layout='fill'
+                      src={src}
+                      alt={alt}
+                    />
+                  </button>
+                )}
+                {removeImage && (
+                  <Button
+                    className='group absolute top-0 left-0 z-10 translate-x-1 translate-y-1
+                             bg-light-primary/75 p-1 backdrop-blur-sm
+                             hover:bg-image-preview-hover/75'
+                    onClick={preventBubbling(removeImage(id))}
+                  >
+                    <MaterialIcon
+                      className='h-5 w-5 text-white'
+                      iconName='close'
+                    />
+                    <ToolTip className='translate-y-2' tip='Supprimer' />
+                  </Button>
+                )}
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
+      </div>
+      <Modal
+        open={viewerIndex !== null}
+        closeModal={() => setViewerIndex(null)}
+        className='flex items-center justify-center !overflow-hidden p-4'
+        modalClassName='!overflow-hidden !rounded-none !border-0 !bg-transparent !p-0 !shadow-none'
+      >
+        {viewerImage && (
+          <ImageModal
+            key={viewerImage.src}
+            imageData={viewerImage}
+            previewCount={previewCount}
+            selectedIndex={viewerIndex ?? 0}
+            handleNextIndex={
+              previewCount > 1 ? handleNextIndex : undefined
+            }
+          />
+        )}
+      </Modal>
+    </>
   );
 }

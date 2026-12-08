@@ -10,15 +10,20 @@ export default function Document(): JSX.Element {
   return (
     <Html lang='fr'>
       <Head>
-        <link rel='icon' type='image/png' href='/LogoSite.png' />
         <link rel='preconnect' href='https://fonts.googleapis.com' />
         <link
           rel='preconnect'
           href='https://fonts.gstatic.com'
           crossOrigin='anonymous'
         />
+        {/* Les médias KLIPY viennent de ces hôtes : on résout leur DNS dès le
+            départ pour que les premières images s'affichent plus vite. */}
+        <link rel='dns-prefetch' href='https://api.klipy.com' />
+        <link rel='dns-prefetch' href='https://static.klipy.com' />
+        <link rel='dns-prefetch' href='https://static1.klipy.com' />
+        <link rel='dns-prefetch' href='https://static2.klipy.com' />
         <link
-          href='https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap'
+          href='https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=Great+Vibes&family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap'
           rel='stylesheet'
         />
         <script
@@ -41,16 +46,15 @@ export default function Document(): JSX.Element {
               if (accent === 'yellow' || accent === 'cyan') accent = 'indigo';
               if (accent === 'orange') accent = 'red';
               root.style.setProperty('--main-accent', 'var(--accent-' + accent + ')');
+              if (localStorage.getItem('selection-accent') === '1') root.classList.add('selection-accent');
               var fontStacks = ${serializedFontStacks};
               var font = localStorage.getItem('font') || '${DEFAULT_FONT}';
               if (font === 'outfit') font = 'manrope';
               if (font === 'chirp' || !fontStacks[font]) font = '${DEFAULT_FONT}';
               root.style.setProperty('--font-main', fontStacks[font]);
-              root.style.setProperty('--font-title', fontStacks[font]);
-              var shape = localStorage.getItem('avatarShape') || 'circle';
-              root.setAttribute('data-avatar-shape', shape);
-              var frame = localStorage.getItem('avatarFrame') || 'none';
-              root.setAttribute('data-avatar-frame', frame);
+              /* Les photos de profil sont toujours rondes, sans cadre. */
+              root.setAttribute('data-avatar-shape', 'circle');
+              root.setAttribute('data-avatar-frame', 'none');
             } catch (e) {}`
           }}
         />

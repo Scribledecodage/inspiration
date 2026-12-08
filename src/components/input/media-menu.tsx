@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import cn from 'clsx';
-import { useDragControls } from 'framer-motion';
+import { useWindow } from '@lib/context/window-context';
 import { Modal } from '@components/modal/modal';
 import { CameraModal } from '@components/modal/camera-modal';
 import { Button } from '@components/ui/button';
 import { MaterialIcon } from '@components/ui/material-icon';
 import type { ChangeEvent } from 'react';
-import type { PanInfo } from 'framer-motion';
+import type { PanInfo, Variants } from 'framer-motion';
 import type { FileSystemFileHandleLike } from '@lib/types/file-system';
 
 type MediaMenuProps = {
@@ -30,6 +30,16 @@ type GalleryItem = {
    devient inutilisable et l'appareil peine à tout lire. */
 const MAX_GALLERY_ITEMS = 300;
 
+const sheetAnimation: Variants = {
+  initial: { y: '100%' },
+  animate: {
+    opacity: 1,
+    y: 0,
+    transition: { type: 'spring', damping: 30, stiffness: 300 }
+  },
+  exit: { y: '100%', transition: { duration: 0.2 } }
+};
+
 /**
  * Menu des médias : il remplace le sélecteur du système, qui s'ouvre
  * directement au clic sur l'icône.
@@ -49,7 +59,8 @@ export function MediaMenu({
   allowVideos = false
 }: MediaMenuProps): JSX.Element {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const dragControls = useDragControls();
+  const { width } = useWindow();
+  const isSheet = width < 1024;
 
   const [view, setView] = useState<'menu' | 'gallery'>('menu');
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -157,13 +168,13 @@ export function MediaMenu({
     <>
       <Modal
         className='flex items-end justify-center p-0 lg:items-center lg:p-4'
+        modalAnimation={isSheet ? sheetAnimation : undefined}
         modalClassName={`flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-lg border-t border-light-border bg-main-background shadow-2xl transition-[height,max-height,border-radius] duration-300 ease-out dark:border-dark-border lg:static lg:max-h-[80vh] lg:max-w-md lg:rounded-lg lg:border ${
           view === 'gallery'
             ? 'h-[100dvh] max-h-[100dvh] rounded-none lg:h-auto lg:max-h-[80vh]'
             : ''
         }`}
         drag='y'
-        dragControls={dragControls}
         dragListener={false}
         dragSnapToOrigin
         dragUp={160}
@@ -179,15 +190,6 @@ export function MediaMenu({
       >
         {view === 'menu' ? (
           <>
-            <button
-              aria-label='Faire glisser la fenêtre vers le bas ou vers le haut'
-              className='flex w-full touch-none justify-center py-3 lg:hidden'
-              onPointerDown={(event) => dragControls.start(event.nativeEvent)}
-              type='button'
-            >
-              <span className='h-1 w-10 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-            </button>
-
             <div className='flex flex-col gap-2 p-4'>
               <div className='flex items-center justify-between gap-3'>
                 <h2 className='text-lg font-bold text-light-primary dark:text-dark-primary'>
@@ -276,7 +278,7 @@ export function MediaMenu({
           </>
         ) : (
           <>
-            <div className='flex items-center gap-3 border-b border-light-border/60 px-4 py-3 dark:border-dark-border/60'>
+            <div className='flex items-center gap-3 border-b border-light-border px-4 py-3 dark:border-dark-border'>
               <button
                 aria-label='Revenir au menu des médias'
                 className='-ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-light-primary transition hover:bg-light-primary/10 dark:text-dark-primary dark:hover:bg-dark-primary/10'
@@ -369,7 +371,7 @@ export function MediaMenu({
               </div>
             )}
 
-            <div className='border-t border-light-border/60 p-3 dark:border-dark-border/60'>
+            <div className='border-t border-light-border p-3 dark:border-dark-border'>
               <Button
                 className='w-full rounded-full bg-main-accent py-2 font-bold text-white enabled:hover:brightness-90'
                 disabled={!selectedIds.length}

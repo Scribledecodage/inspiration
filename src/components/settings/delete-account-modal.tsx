@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { toast } from 'react-hot-toast';
-import { useDragControls } from 'framer-motion';
 import cn from 'clsx';
 import {
   EmailAuthProvider,
@@ -55,13 +54,13 @@ const checksBeforeDeleting = [
 ];
 
 const sheetAnimation: Variants = {
-  initial: { y: '100%', opacity: 0 },
+  initial: { y: '100%' },
   animate: {
     y: 0,
     opacity: 1,
     transition: { type: 'spring', damping: 30, stiffness: 300 }
   },
-  exit: { y: '100%', opacity: 0, transition: { duration: 0.2 } }
+  exit: { y: '100%', transition: { duration: 0.2 } }
 };
 
 type StepIndicatorProps = {
@@ -160,7 +159,6 @@ export function DeleteAccountModal({
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const dragControls = useDragControls();
 
   useEffect(() => {
     if (!open) return;
@@ -331,7 +329,6 @@ export function DeleteAccountModal({
         modalAnimation={sheetAnimation}
         modalClassName='fixed inset-x-0 bottom-0 flex max-h-[92dvh] w-full flex-col overflow-y-auto overscroll-contain rounded-t-2xl border-t border-light-border bg-main-background p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl dark:border-dark-border xs:static xs:max-h-[88vh] xs:max-w-lg xs:rounded-xl xs:border xs:p-6'
         drag='y'
-        dragControls={dragControls}
         dragListener={false}
         dragElastic={0.25}
         dragMomentum={false}
@@ -340,15 +337,6 @@ export function DeleteAccountModal({
           if (info.offset.y > 100 || info.velocity.y > 550) onClose();
         }}
       >
-        <button
-          aria-label='Faire glisser pour fermer'
-          className='mb-3 flex w-full touch-none justify-center py-1 xs:hidden'
-          onPointerDown={(event) => dragControls.start(event.nativeEvent)}
-          type='button'
-        >
-          <span className='h-1.5 w-12 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-        </button>
-
         <StepIndicator step={step} />
 
         <div className='mb-4 mt-3 flex items-start justify-between gap-4'>

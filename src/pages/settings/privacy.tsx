@@ -1,4 +1,4 @@
-import {
+﻿import {
   SettingsRow,
   SettingsSection,
   SettingsShell,
@@ -8,8 +8,8 @@ import {
 export default function SettingsPrivacyPage(): JSX.Element {
   return (
     <SettingsShell
-      description='Gérez les informations que vous voyez, partagez et recevez sur Inspiration.'
-      seoTitle='Confidentialité et sécurité / Réglages / Netblog'
+      description='Gérez les informations que vous voyez, partagez et recevez sur My Espace.'
+      seoTitle='Confidentialité et sécurité / Réglage / My Espace'
       title='Confidentialité et sécurité'
     >
       <p className='rounded-xl border border-light-border bg-main-search-background/40 px-4 py-3 text-sm text-light-secondary dark:border-dark-border dark:text-dark-secondary'>
@@ -20,7 +20,7 @@ export default function SettingsPrivacyPage(): JSX.Element {
 
       <SettingsSection
         description='Contrôlez ce que les autres voient et la façon dont ils interagissent avec vous.'
-        title='Votre activité sur Inspiration'
+        title='Votre activité sur My Espace'
       >
         <SettingsRow
           description='Choisir qui peut voir vos publications et vous mentionner'
@@ -71,7 +71,7 @@ export default function SettingsPrivacyPage(): JSX.Element {
         title='Partage des données et personnalisation'
       >
         <SettingsRow
-          description='Préférences relatives aux publicités affichées sur Inspiration'
+          description='Préférences relatives aux publicités affichées sur My Espace'
           disabled
           iconName='campaign'
           label='Publicités'

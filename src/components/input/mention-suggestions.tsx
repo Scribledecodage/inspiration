@@ -1,6 +1,5 @@
 import cn from 'clsx';
 import { MaterialIcon } from '@components/ui/material-icon';
-import { AiAvatar } from '@components/messages/ai-avatar';
 import { UserAvatar } from '@components/user/user-avatar';
 import type { MentionSuggestion } from '@lib/hooks/useMentionSuggestions';
 
@@ -46,15 +45,11 @@ export function MentionSuggestions({
           onMouseDown={(event): void => event.preventDefault()}
           type='button'
         >
-          {suggestion.ai ? (
-            <AiAvatar className='rounded-lg' size={32} />
-          ) : (
-            <UserAvatar
-              alt={suggestion.name}
-              size={32}
-              src={suggestion.photoURL ?? ''}
-            />
-          )}
+          <UserAvatar
+            alt={suggestion.name}
+            size={32}
+            src={suggestion.photoURL ?? ''}
+          />
 
           <span className='min-w-0 flex-1'>
             <span className='flex items-center gap-1 truncate text-sm font-semibold text-light-primary dark:text-dark-primary'>

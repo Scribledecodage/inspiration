@@ -67,14 +67,27 @@ export async function updateUserData(
   });
 }
 
+/* Position partagée pour la carte Explorer. Elle n'est pas un champ du
+   formulaire de profil, d'où une écriture dédiée. */
+export async function updateUserLocation(
+  userId: string,
+  latitude: number,
+  longitude: number
+): Promise<void> {
+  const userRef = doc(usersCollection, userId);
+  await updateDoc(userRef, { latitude, longitude });
+}
+
 export async function updateUserTheme(
   userId: string,
   themeData: {
     theme?: Theme;
     accent?: Accent;
+    customAccent?: string | null;
     customFont?: FontType;
     avatarShape?: AvatarShape;
     avatarFrame?: AvatarFrame;
+    themeSync?: boolean;
   }
 ): Promise<void> {
   const userRef = doc(usersCollection, userId);

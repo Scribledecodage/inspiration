@@ -1,14 +1,13 @@
 import { useRouter } from 'next/router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { animate, motion, useMotionValue } from 'framer-motion';
+import { useAuth } from '@lib/context/auth-context';
 import { useWindow } from '@lib/context/window-context';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 
 type SwipeContainerProps = {
   children: ReactNode;
 };
-
-const mobileRoutes = ['/home', '/trends', '/messages', '/bookmarks'];
 
 /** Distance (px) the finger must travel before the gesture direction is locked. */
 const DIRECTION_LOCK_DISTANCE = 12;
@@ -27,7 +26,23 @@ type GestureDirection = 'idle' | 'undecided' | 'horizontal' | 'vertical';
 export function SwipeContainer({ children }: SwipeContainerProps): JSX.Element {
   const router = useRouter();
   const { asPath } = router;
+  const { user } = useAuth();
   const { isMobile } = useWindow();
+  const [hasHydrated, setHasHydrated] = useState(false);
+
+  /* Ordre logique des sections, comme la barre du bas : Accueil, Zapping,
+     Messages, Profil. */
+  const profilePath = user ? `/user/${user.username}` : null;
+
+  const mobileRoutes = useMemo(
+    () => [
+      '/home',
+      '/decouverte',
+      '/messages',
+      ...(profilePath ? [profilePath] : [])
+    ],
+    [profilePath]
+  );
 
   const x = useMotionValue(0);
 
@@ -36,6 +51,8 @@ export function SwipeContainer({ children }: SwipeContainerProps): JSX.Element {
   const startRef = useRef({ x: 0, y: 0 });
   const lastRef = useRef({ x: 0, time: 0 });
   const velocityRef = useRef(0);
+
+  useEffect(() => setHasHydrated(true), []);
 
   const currentIndex = mobileRoutes.indexOf(asPath);
   const canGoNext = currentIndex >= 0 && currentIndex < mobileRoutes.length - 1;
@@ -83,11 +100,6 @@ export function SwipeContainer({ children }: SwipeContainerProps): JSX.Element {
       }
 
       directionRef.current = 'horizontal';
-      try {
-        event.currentTarget.setPointerCapture(event.pointerId);
-      } catch {
-        // Pointer already released: nothing to capture.
-      }
     }
 
     event.preventDefault();
@@ -154,7 +166,20 @@ export function SwipeContainer({ children }: SwipeContainerProps): JSX.Element {
     animate(x, 0, { duration: 0.2, ease: 'easeOut' });
   }, [asPath, x]);
 
-  if (!isMobile || !mobileRoutes.includes(asPath)) return <>{children}</>;
+  /* Les sections voisines sont préchargées : le passage d'une page à
+     l'autre est instantané et l'animation reste fluide. */
+  useEffect(() => {
+    const index = mobileRoutes.indexOf(asPath);
+
+    if (index === -1) return;
+
+    mobileRoutes.slice(Math.max(0, index - 1), index + 2).forEach((route) => {
+      void router.prefetch(route);
+    });
+  }, [asPath, mobileRoutes, router]);
+
+  if (!hasHydrated || !isMobile || !mobileRoutes.includes(asPath))
+    return <>{children}</>;
 
   return (
     <motion.div

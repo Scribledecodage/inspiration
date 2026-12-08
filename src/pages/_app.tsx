@@ -1,11 +1,13 @@
 import '@styles/globals.scss';
 import 'katex/dist/katex.min.css';
 import 'react-phone-number-input/style.css';
+import 'mapbox-gl/dist/mapbox-gl.css';
 
 import { AuthContextProvider } from '@lib/context/auth-context';
 import { ThemeContextProvider } from '@lib/context/theme-context';
 import { ScheduledPublisher } from '@components/scheduled/scheduled-publisher';
 import { AppHead } from '@components/common/app-head';
+import { AccentFavicon } from '@components/common/accent-favicon';
 import type { ReactElement, ReactNode } from 'react';
 import type { NextPage } from 'next';
 import type { AppProps } from 'next/app';
@@ -29,6 +31,7 @@ export default function App({
       <AppHead />
       <AuthContextProvider>
         <ThemeContextProvider>
+          <AccentFavicon />
           <ScheduledPublisher />
           {getLayout(<Component {...pageProps} />)}
         </ThemeContextProvider>

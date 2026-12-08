@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Inspiration",
-  "version": "1.0.11",
+  "productName": "Netblog",
+  "version": "1.0.12",
   "identifier": "app.inspiration.reseau-social",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Inspiration",
+        "title": "My Space",
         "width": 1320,
         "height": 860,
         "minWidth": 480,
@@ -24,7 +24,7 @@
         "center": true,
         "decorations": true,
         "visible": true,
-        "transparent": true,
+        "transparent": false,
         "dragDropEnabled": false
       }
     ],
@@ -36,7 +36,7 @@
       "iconPath": "icons/icon.ico",
       "iconAsTemplate": true,
       "menuOnLeftClick": false,
-      "tooltip": "Inspiration"
+      "tooltip": "My Space"
     }
   },
   "bundle": {
@@ -45,11 +45,11 @@
       "nsis"
     ],
     "createUpdaterArtifacts": true,
-    "publisher": "Inspiration",
-    "copyright": "© 2026 Inspiration",
+    "publisher": "Netblog",
+    "copyright": "© 2026 Netblog",
     "category": "SocialNetworking",
-    "shortDescription": "Inspiration — le réseau social",
-    "longDescription": "Inspiration est un réseau social : publiez, discutez et suivez vos contacts. Cette application de bureau est légère, rapide et se met à jour toute seule.",
+    "shortDescription": "Netblog — le réseau social",
+    "longDescription": "Netblog est un réseau social : publiez, discutez et suivez vos contacts. Cette application de bureau est légère, rapide et se met à jour toute seule.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -63,7 +63,7 @@
         "installMode": "currentUser",
         "displayLanguageSelector": false,
         "installerIcon": "icons/icon.ico",
-        "startMenuFolder": "Inspiration",
+        "startMenuFolder": "Netblog",
         "languages": [
           "French"
         ],

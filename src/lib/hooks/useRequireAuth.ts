@@ -8,7 +8,9 @@ export function useRequireAuth(redirectUrl?: string): User | null {
   const { replace } = useRouter();
 
   useEffect(() => {
-    if (!loading && !user) void replace(redirectUrl ?? '/');
+    /* Sans compte, on retombe sur l'accueil du site (mode invité), et non
+       sur une page de connexion séparée. */
+    if (!loading && !user) void replace(redirectUrl ?? '/home');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, loading]);
 

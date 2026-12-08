@@ -1,14 +1,10 @@
-import { useRouter } from 'next/router';
-import { motion } from 'framer-motion';
-import { where } from 'firebase/firestore';
-import { useState, useRef, useMemo } from 'react';
+﻿import { motion } from 'framer-motion';
+import { getCountFromServer, orderBy } from 'firebase/firestore';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import { useAuth } from '@lib/context/auth-context';
 import { usersCollection } from '@lib/firebase/collections';
 import { useInfiniteScroll } from '@lib/hooks/useInfiniteScroll';
-import {
-  PeopleLayout,
-  ProtectedLayout
-} from '@components/layout/common-layout';
+import { PeopleLayout } from '@components/layout/common-layout';
 import { MainLayout } from '@components/layout/main-layout';
 import { SEO } from '@components/common/seo';
 import { MainHeader } from '@components/home/main-header';
@@ -29,27 +25,44 @@ import type {
 
 export default function People(): JSX.Element {
   const { user } = useAuth();
-  const { back } = useRouter();
 
   const [searchQuery, setSearchQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const [userCount, setUserCount] = useState<number | null>(null);
+
+  /* Nombre total de membres : une seule lecture agrégée à l'ouverture de la
+     page, jamais relancée à chaque défilement. */
+  useEffect(() => {
+    let active = true;
+
+    void getCountFromServer(usersCollection)
+      .then((snapshot) => {
+        if (active) setUserCount(snapshot.data().count);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const { data, loading, LoadMore } = useInfiniteScroll(
     usersCollection,
-    [where('id', '!=', user?.id)],
+    [orderBy('createdAt', 'desc')],
     { allowNull: true, preserve: true },
     { marginBottom: 500 }
   );
 
   const filteredData = useMemo(() => {
-    if (!searchQuery) return data;
+    const otherUsers = data?.filter((userData) => userData.id !== user?.id);
+    if (!searchQuery) return otherUsers;
     const query = searchQuery.toLowerCase();
-    return data?.filter((userData) => {
+    return otherUsers?.filter((userData) => {
       const name = userData.name?.toLowerCase() || '';
       const username = userData.username?.toLowerCase() || '';
       return name.includes(query) || username.includes(query);
     });
-  }, [data, searchQuery]);
+  }, [data, searchQuery, user?.id]);
 
   const handleChange = ({
     target: { value }
@@ -67,13 +80,8 @@ export default function People(): JSX.Element {
 
   return (
     <MainContainer>
-      <SEO title='Personnes / Netblog' />
-      <MainHeader
-        useActionButton
-        useMobileSidebar
-        title='Personnes'
-        action={back}
-      />
+      <SEO title='Membres / My Espace' />
+      <MainHeader useMobileSidebar title='Membres' />
       <section className='mt-4'>
         <div className='mx-4 mb-4'>
           <label
@@ -81,11 +89,11 @@ export default function People(): JSX.Element {
                        bg-main-search-background px-4 py-2 transition focus-within:bg-main-background
                        focus-within:ring-2 focus-within:ring-main-accent'
           >
-            <i>
+            <i className='flex h-5 w-5 shrink-0 items-center justify-center'>
               <MaterialIcon
                 className='h-5 w-5 text-light-secondary transition-colors
                            group-focus-within:text-main-accent dark:text-dark-secondary'
-                iconName='search'
+                iconName='person_search'
               />
             </i>
             <input
@@ -110,6 +118,11 @@ export default function People(): JSX.Element {
               <MaterialIcon className='h-3 w-3 fill-white' iconName='close' />
             </Button>
           </label>
+          {userCount !== null && (
+            <p className='mt-2 px-1 text-xs text-light-secondary dark:text-dark-secondary'>
+              {userCount} membre{userCount > 1 ? 's' : ''} sur My Espace
+            </p>
+          )}
         </div>
         {!data ? (
           loading ? (
@@ -138,9 +151,7 @@ export default function People(): JSX.Element {
 }
 
 People.getLayout = (page: ReactElement): ReactNode => (
-  <ProtectedLayout>
-    <MainLayout>
-      <PeopleLayout>{page}</PeopleLayout>
-    </MainLayout>
-  </ProtectedLayout>
+  <MainLayout>
+    <PeopleLayout>{page}</PeopleLayout>
+  </MainLayout>
 );

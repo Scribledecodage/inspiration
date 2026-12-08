@@ -1,7 +1,4 @@
 import { useRequireAuth } from '@lib/hooks/useRequireAuth';
-import { Aside } from '@components/aside/aside';
-import { AsideTrends } from '@components/aside/aside-trends';
-import { Suggestions } from '@components/aside/suggestions';
 import { Placeholder } from '@components/common/placeholder';
 import type { ReactNode } from 'react';
 
@@ -17,60 +14,34 @@ export function ProtectedLayout({ children }: LayoutProps): JSX.Element {
   return <>{children}</>;
 }
 
+/* Pages consultables sans compte (Accueil, Zapping) : elles s'affichent
+   immédiatement, même pendant la vérification de la session. Si une
+   personne est connectée, l'interface se met à jour dès que la session
+   est connue ; sinon, le message d'inscription / connexion reste visible. */
+export function GuestAllowedLayout({ children }: LayoutProps): JSX.Element {
+  return <>{children}</>;
+}
+
 export function HomeLayout({ children }: LayoutProps): JSX.Element {
-  return (
-    <>
-      {children}
-      <Aside>
-        <AsideTrends />
-        <Suggestions />
-      </Aside>
-    </>
-  );
+  return <GuestAllowedLayout>{children}</GuestAllowedLayout>;
+}
+
+export function NetblogAILayout({ children }: LayoutProps): JSX.Element {
+  return <>{children}</>;
 }
 
 export function InspirationAILayout({ children }: LayoutProps): JSX.Element {
-  return (
-    <>
-      {children}
-      <Aside>
-        <AsideTrends />
-        <Suggestions />
-      </Aside>
-    </>
-  );
+  return <>{children}</>;
 }
 
 export function UserLayout({ children }: LayoutProps): JSX.Element {
-  return (
-    <>
-      {children}
-      <Aside>
-        <Suggestions />
-        <AsideTrends />
-      </Aside>
-    </>
-  );
+  return <>{children}</>;
 }
 
 export function TrendsLayout({ children }: LayoutProps): JSX.Element {
-  return (
-    <>
-      {children}
-      <Aside inTrendsPage>
-        <Suggestions />
-      </Aside>
-    </>
-  );
+  return <GuestAllowedLayout>{children}</GuestAllowedLayout>;
 }
 
 export function PeopleLayout({ children }: LayoutProps): JSX.Element {
-  return (
-    <>
-      {children}
-      <Aside>
-        <AsideTrends />
-      </Aside>
-    </>
-  );
+  return <GuestAllowedLayout>{children}</GuestAllowedLayout>;
 }

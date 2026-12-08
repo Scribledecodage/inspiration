@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import cn from 'clsx';
-import { getAvatarSrc } from '@lib/media';
+import { getAvatarSrc, hasCustomAvatar } from '@lib/media';
+import { DefaultAvatar } from '@components/user/default-avatar';
 import type { CSSProperties, SyntheticEvent } from 'react';
 import type { User } from '@lib/types/user';
 
@@ -32,9 +33,7 @@ function getLayout(count: number): CSSProperties[] {
 }
 
 /**
- * Avatar d'un membre : sa photo si elle se charge, sinon l'avatar par défaut
- * du site placé en arrière-plan (comme partout ailleurs dans le site, y compris
- * quand l'ancienne photo n'est plus disponible).
+ * Avatar d'un membre : sa photo si elle se charge, sinon un disque gris neutre.
  */
 function MemberAvatar({
   member,
@@ -43,26 +42,25 @@ function MemberAvatar({
   member: User;
   size: number;
 }): JSX.Element {
-  const defaultSrc = getAvatarSrc(null, member.gender);
+  const hasPhoto = hasCustomAvatar(member.photoURL);
   const src = getAvatarSrc(member.photoURL, member.gender);
 
   return (
-    <span
-      className='group-avatar-member relative block h-full w-full bg-cover bg-center'
-      style={{ backgroundImage: `url("${defaultSrc}")` }}
-    >
-      {src === defaultSrc ? null : (
+    <span className='group-avatar-member relative block h-full w-full rounded-full bg-main-search-background'>
+      {hasPhoto ? (
         <img
           alt=''
           className='block h-full w-full object-cover'
           height={size}
           onError={(event: SyntheticEvent<HTMLImageElement>): void => {
-            /* Photo cassée : on la masque, l'avatar par défaut reste visible. */
+            /* Photo cassée : le fond gris neutre reste visible. */
             event.currentTarget.style.opacity = '0';
           }}
           src={src}
           width={size}
         />
+      ) : (
+        <DefaultAvatar size={size} fill name={member.username} />
       )}
     </span>
   );
@@ -90,7 +88,7 @@ export function GroupAvatar({
     return (
       <span
         className={cn(
-          'relative block shrink-0 overflow-hidden rounded-xl bg-main-search-background',
+          'relative block shrink-0 overflow-hidden rounded-full bg-main-search-background',
           className
         )}
         style={{ width: size, height: size }}

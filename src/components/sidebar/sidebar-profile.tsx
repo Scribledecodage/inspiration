@@ -1,86 +1,95 @@
-import { AnimatePresence, motion } from 'framer-motion';
-import { Menu } from '@headlessui/react';
-import cn from 'clsx';
-import Link from 'next/link';
+import { useRef, useState } from 'react';
+import { toast } from 'react-hot-toast';
 import { useAuth } from '@lib/context/auth-context';
-import { useTheme } from '@lib/context/theme-context';
-import { useModal } from '@lib/hooks/useModal';
-import { Modal } from '@components/modal/modal';
-import { ActionModal } from '@components/modal/action-modal';
-import { DisplayModal } from '@components/modal/display-modal';
-import { Button } from '@components/ui/button';
-import { MaterialIcon } from '@components/ui/material-icon';
-import { UserAvatar } from '@components/user/user-avatar';
-import { UserName } from '@components/user/user-name';
-import { UserUsername } from '@components/user/user-username';
-import type { Variants } from 'framer-motion';
-import type { User } from '@lib/types/user';
+import { getAvatarSrc, hasCustomAvatar } from '@lib/media';
+import { DefaultAvatar } from '@components/user/default-avatar';
+import { FloatingMenu } from './floating-menu';
 
-const menuVariants: Variants = {
-  initial: { opacity: 0, y: 8 },
-  animate: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.16, ease: 'easeOut' }
-  },
-  exit: { opacity: 0, y: 8, transition: { duration: 0.12 } }
-};
-
-export function SidebarProfile(): JSX.Element {
+/**
+ * Ligne de profil en bas de la barre latérale : photo, nom et identifiant.
+ * Un clic ouvre le menu du compte (ajouter un compte, se déconnecter).
+ */
+export function SidebarProfile({
+  compact
+}: {
+  /** Rail replié : avatar seul. */
+  compact?: boolean;
+}): JSX.Element | null {
   const { user, signOut } = useAuth();
-  const { avatarShape: localShape, avatarFrame: localFrame } = useTheme();
-  const {
-    open: logoutOpen,
-    openModal: openLogoutModal,
-    closeModal: closeLogoutModal
-  } = useModal();
-  const {
-    open: displayOpen,
-    openModal: openDisplayModal,
-    closeModal: closeDisplayModal
-  } = useModal();
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  const {
-    name,
-    username,
-    verified,
-    photoURL,
-    gender,
-    avatarShape,
-    avatarFrame
-  } = user as User;
+  if (!user) return null;
 
-  /* Forme et cadre personnels : on utilise d'abord ce que contient le profil,
-     puis la personnalisation locale (Apparence) pour que l'avatar et son
-     effet s'affichent même si le profil n'a pas encore enregistré le choix. */
-  const shape = avatarShape ?? localShape;
-  const frame = avatarFrame ?? localFrame;
+  const handleAddAccount = (): void => {
+    setOpen(false);
+    toast('La gestion de plusieurs comptes arrive bientôt.', { icon: '👥' });
+  };
+
+  const handleLogout = (): void => {
+    setOpen(false);
+    void signOut();
+  };
 
   return (
-    <Link href={`/user/${username}`}>
-      <a className='custom-button main-tab dark-bg-tab flex w-full items-center justify-between hover:bg-light-primary/10 active:bg-light-primary/20 dark:hover:bg-dark-primary/10 dark:active:bg-dark-primary/20'>
-        {/* Pas de `truncate` ici : son `overflow-hidden` rognait l'anneau / le
-            cadre autour de l'avatar. */}
-        <div className='flex min-w-0 items-center gap-3'>
-          <UserAvatar
-            src={photoURL}
-            alt={name}
-            size={40}
-            gender={gender}
-            username={undefined}
-            frame={frame}
-            shape={shape}
+    <div className='relative mt-1' ref={containerRef}>
+      <FloatingMenu
+        anchorRef={containerRef}
+        open={open}
+        onClose={(): void => setOpen(false)}
+      >
+        <span
+          aria-hidden='true'
+          className={`absolute -bottom-1.5 h-3 w-3 rotate-45 border-b border-r border-light-border bg-main-background dark:border-dark-border ${
+            compact ? 'left-5' : 'left-7'
+          }`}
+        />
+        <button
+          className='flex w-full items-center rounded-xl px-3 py-2.5 text-left text-[15px] font-semibold text-light-primary transition-colors hover:bg-main-search-background/60 dark:text-dark-primary dark:hover:bg-dark-primary/10'
+          onClick={handleAddAccount}
+          role='menuitem'
+          type='button'
+        >
+          Ajouter un compte existant
+        </button>
+        <button
+          className='flex w-full items-center rounded-xl px-3 py-2.5 text-left text-[15px] font-semibold text-light-primary transition-colors hover:bg-main-search-background/60 dark:text-dark-primary dark:hover:bg-dark-primary/10'
+          onClick={handleLogout}
+          role='menuitem'
+          type='button'
+        >
+          Se déconnecter @{user.username}
+        </button>
+      </FloatingMenu>
+      <button
+        aria-expanded={open}
+        aria-haspopup='menu'
+        className={`flex w-full items-center gap-3 rounded-full text-left transition-colors hover:bg-light-primary/10 dark:hover:bg-dark-primary/10 ${
+          compact ? 'justify-center p-0' : 'p-1.5'
+        }`}
+        onClick={(): void => setOpen((value) => !value)}
+        type='button'
+      >
+        {hasCustomAvatar(user.photoURL) ? (
+          <img
+            alt=''
+            className='h-11 w-11 shrink-0 rounded-full object-cover'
+            height={36}
+            src={getAvatarSrc(user.photoURL, user.gender)}
+            width={36}
           />
-          <div className='hidden min-w-0 truncate text-start leading-5 xl:block'>
-            <UserName
-              name={name}
-              className='start font-semibold'
-              verified={verified}
-            />
-            <UserUsername username={username} disableLink />
-          </div>
-        </div>
-      </a>
-    </Link>
+        ) : (
+          <DefaultAvatar size={44} name={user.username} />
+        )}
+        <span className={`hidden min-w-0 flex-1 ${compact ? '' : 'xl:block'}`}>
+          <span className='block truncate text-[17px] font-semibold leading-tight text-light-primary dark:text-dark-primary'>
+            {user.name}
+          </span>
+          <span className='block truncate text-[15px] leading-tight text-light-secondary dark:text-dark-secondary'>
+            @{user.username}
+          </span>
+        </span>
+      </button>
+    </div>
   );
 }

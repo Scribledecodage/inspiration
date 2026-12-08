@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { query, where } from 'firebase/firestore';
 import { useCollection } from '@lib/hooks/useCollection';
 import { usersCollection } from '@lib/firebase/collections';
-import { AI_NAME, AI_USERNAME } from '@lib/mentions';
+import { AI_USERNAME } from '@lib/mentions';
 import type { User } from '@lib/types/user';
 
 export type MentionSuggestion = {
@@ -11,8 +11,6 @@ export type MentionSuggestion = {
   /** Nom affiché. */
   name: string;
   photoURL?: string | null;
-  /** L'assistant a un style particulier. */
-  ai?: boolean;
   verified?: boolean;
 };
 
@@ -22,8 +20,8 @@ const LIMIT = 6;
 /**
  * Les suggestions de mention.
  *
- * L'assistant vient en premier : il se mentionne comme une personne, et c'est
- * souvent ce qu'on cherche.
+ * On ne propose que de vraies personnes : l'ancien compte de l'assistant est
+ * volontairement écarté, même s'il existe encore dans la base.
  */
 export function useMentionSuggestions(search: string): MentionSuggestion[] {
   const needle = search.trim().toLowerCase();
@@ -40,25 +38,11 @@ export function useMentionSuggestions(search: string): MentionSuggestion[] {
   );
 
   return useMemo(() => {
+    if (loading) return [];
+
     const suggestions: MentionSuggestion[] = [];
 
-    const aiMatches =
-      needle.length === 0 ||
-      AI_USERNAME.startsWith(needle) ||
-      'ai'.startsWith(needle) ||
-      'assistant'.startsWith(needle);
-
-    if (aiMatches)
-      suggestions.push({
-        ai: true,
-        name: AI_NAME,
-        username: AI_USERNAME
-      });
-
-    if (loading) return suggestions;
-
     (users ?? []).slice(0, LIMIT).forEach((user) => {
-      /* L'assistant est déjà proposé : on ne le montre pas deux fois. */
       if (user.username?.toLowerCase() === AI_USERNAME) return;
 
       suggestions.push({
@@ -70,5 +54,5 @@ export function useMentionSuggestions(search: string): MentionSuggestion[] {
     });
 
     return suggestions;
-  }, [users, loading, needle]);
+  }, [users, loading]);
 }

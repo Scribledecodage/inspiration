@@ -1,4 +1,4 @@
-import { CONTACT_EMAIL } from '@components/common/contact-link';
+﻿import { CONTACT_EMAIL } from '@components/common/contact-link';
 import {
   SettingsRow,
   SettingsSection,
@@ -9,8 +9,8 @@ import {
 export default function SettingsHelpPage(): JSX.Element {
   return (
     <SettingsShell
-      description='Retrouvez les informations utiles sur Inspiration et ses règles de fonctionnement.'
-      seoTitle='Centre d’aide / Réglages / Netblog'
+      description='Retrouvez les informations utiles sur My Espace et ses règles de fonctionnement.'
+      seoTitle='Centre d’aide / Réglage / My Espace'
       title='Centre d’aide'
     >
       <SettingsSection
@@ -30,7 +30,7 @@ export default function SettingsHelpPage(): JSX.Element {
           label='Politique de confidentialité'
         />
         <SettingsRow
-          description='Les règles d’utilisation du réseau Inspiration'
+          description='Les règles d’utilisation du réseau My Espace'
           href='/terms'
           iconName='description'
           label='Conditions d’utilisation'
@@ -56,29 +56,11 @@ export default function SettingsHelpPage(): JSX.Element {
       </SettingsSection>
 
       <SettingsSection
-        description='Les outils d’assistance et la manière de les piloter.'
-        title='Intelligence artificielle'
-      >
-        <SettingsRow
-          description='L’assistant de la messagerie et la traduction'
-          href='/settings/ai'
-          iconName='auto_awesome_mosaic'
-          label='Réglages de l’intelligence artificielle'
-        />
-        <SettingsRow
-          description='Ouvrir la conversation dédiée à l’assistant'
-          href='/messages'
-          iconName='chat_bubble'
-          label='Discuter avec l’assistant'
-        />
-      </SettingsSection>
-
-      <SettingsSection
         description='Une question ou un problème sur votre compte ?'
         title='Nous contacter'
       >
         <SettingsRow
-          description='Écrire à l’équipe Inspiration'
+          description='Écrire à l’équipe My Espace'
           iconName='mail'
           label='Contacter le support'
           onClick={(): void => {

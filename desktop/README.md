@@ -1,6 +1,6 @@
-﻿# Inspiration — application de bureau Windows
+﻿# Netblog — application de bureau Windows
 
-Application de bureau du réseau social Inspiration. Elle reprend **l'interface
+Application de bureau du réseau social Netblog. Elle reprend **l'interface
 du site, telle quelle** : les mêmes composants React, les mêmes pages, les
 mêmes styles — compilés dans un binaire Rust, sans Chromium embarqué.
 
@@ -114,7 +114,7 @@ npm run release        # compile, signe et prépare la mise à jour
 L'installateur produit se trouve dans :
 
 ```
-src-tauri/target/release/bundle/nsis/Inspiration_1.0.0_x64-setup.exe
+src-tauri/target/release/bundle/nsis/Netblog_1.0.0_x64-setup.exe
 ```
 
 C'est un **EXE unique** de quelques mégaoctets : un double-clic, une

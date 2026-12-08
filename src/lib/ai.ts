@@ -1,4 +1,4 @@
-import {
+﻿import {
   AI_FALLBACK_LANGUAGE,
   AI_LANGUAGES,
   DEFAULT_AI_SETTINGS
@@ -102,7 +102,7 @@ function baseInstruction(settings: AiSettings): string {
   const custom = settings.systemPrompt.trim();
 
   return [
-    `Tu es l'assistant d'Inspiration, un réseau social. Tu réponds en ${language}.`,
+    `Tu es l'assistant de My Espace, un réseau social. Tu réponds en ${language}.`,
     'Tes réponses sont courtes, concrètes et bien structurées.',
     'Si tu ne sais pas, tu le dis : tu n’inventes jamais de fait.',
     custom ? `Consigne supplémentaire de la personne : ${custom}` : ''

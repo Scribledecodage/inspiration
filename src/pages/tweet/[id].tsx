@@ -6,14 +6,14 @@ import { tweetsCollection } from '@lib/firebase/collections';
 import { useCollection } from '@lib/hooks/useCollection';
 import { useDocument } from '@lib/hooks/useDocument';
 import { isPlural } from '@lib/utils';
-import { HomeLayout, ProtectedLayout } from '@components/layout/common-layout';
+import { HomeLayout } from '@components/layout/common-layout';
 import { MainLayout } from '@components/layout/main-layout';
 import { MainContainer } from '@components/home/main-container';
 import { MainHeader } from '@components/home/main-header';
 import { Tweet } from '@components/tweet/tweet';
+import { Loading } from '@components/ui/loading';
 import { ViewTweet } from '@components/view/view-tweet';
 import { SEO } from '@components/common/seo';
-import { Loading } from '@components/ui/loading';
 import { Error } from '@components/ui/error';
 import { ViewParentTweet } from '@components/view/view-parent-tweet';
 import type { ReactElement, ReactNode } from 'react';
@@ -24,9 +24,15 @@ export default function TweetId(): JSX.Element {
     back
   } = useRouter();
 
+  /* Pendant la génération statique, l'identifiant n'existe pas encore :
+     on n'interroge pas Firestore dans ce cas (une référence vide lèverait
+     une erreur) et la page affiche simplement « Publication introuvable ». */
+  const tweetId = typeof id === 'string' && id ? id : null;
+  const documentId = tweetId ?? 'unknown';
+
   const { data: tweetData, loading: tweetLoading } = useDocument(
-    doc(tweetsCollection, id as string),
-    { includeUser: true, allowNull: true }
+    doc(tweetsCollection, documentId),
+    { includeUser: true, allowNull: true, disabled: !tweetId }
   );
 
   const viewTweetRef = useRef<HTMLElement>(null);
@@ -34,10 +40,10 @@ export default function TweetId(): JSX.Element {
   const { data: repliesData, loading: repliesLoading } = useCollection(
     query(
       tweetsCollection,
-      where('parent.id', '==', id),
+      where('parent.id', '==', documentId),
       orderBy('createdAt', 'desc')
     ),
-    { includeUser: true, allowNull: true }
+    { includeUser: true, allowNull: true, disabled: !tweetId }
   );
 
   const { text, images } = tweetData ?? {};
@@ -46,13 +52,15 @@ export default function TweetId(): JSX.Element {
   const parentId = tweetData?.parent?.id;
 
   const pageTitle = tweetData
-    ? `${tweetData.user.name} sur Inspiration: "${text ?? ''}${
-        images ? ` (${imagesLength} image${isPlural(imagesLength)})` : ''
-      }" / Netblog`
+    ? `${tweetData.user?.name ?? ''} sur My Espace : « ${text ?? ''}${
+        imagesLength > 0
+          ? ` (${imagesLength} image${isPlural(imagesLength)})`
+          : ''
+      } »`
     : null;
 
   return (
-    <MainContainer className='!pb-[1280px]'>
+    <MainContainer>
       <MainHeader
         useActionButton
         useMobileSidebar
@@ -61,10 +69,10 @@ export default function TweetId(): JSX.Element {
       />
       <section>
         {tweetLoading ? (
-          <Loading className='mt-5' />
+          <Loading className='mt-4' />
         ) : !tweetData ? (
           <>
-            <SEO title='Publication introuvable / Netblog' />
+            <SEO title='Publication introuvable / My Espace' />
             <Error message='Publication introuvable' />
           </>
         ) : (
@@ -79,7 +87,7 @@ export default function TweetId(): JSX.Element {
             <ViewTweet viewTweetRef={viewTweetRef} {...tweetData} />
             {tweetData &&
               (repliesLoading ? (
-                <Loading className='mt-5' />
+                <Loading className='mt-4' />
               ) : (
                 <AnimatePresence initial={false}>
                   {repliesData?.map((tweet) => (
@@ -94,10 +102,11 @@ export default function TweetId(): JSX.Element {
   );
 }
 
+/* Une publication reste consultable sans compte : on peut lire le fil et
+   ses réponses. Les actions qui demandent un compte ouvrent la fenêtre de
+   connexion. */
 TweetId.getLayout = (page: ReactElement): ReactNode => (
-  <ProtectedLayout>
-    <MainLayout>
-      <HomeLayout>{page}</HomeLayout>
-    </MainLayout>
-  </ProtectedLayout>
+  <MainLayout>
+    <HomeLayout>{page}</HomeLayout>
+  </MainLayout>
 );

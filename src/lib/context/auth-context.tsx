@@ -1,4 +1,4 @@
-import {
+﻿import {
   useState,
   useEffect,
   useContext,
@@ -22,7 +22,8 @@ import {
   getDoc,
   setDoc,
   onSnapshot,
-  serverTimestamp
+  serverTimestamp,
+  updateDoc
 } from 'firebase/firestore';
 import { auth } from '@lib/firebase/app';
 import {
@@ -94,8 +95,10 @@ export function AuthContextProvider({
       website: data.website ?? null,
       phoneNumber: data.phoneNumber ?? null,
       location: data.location ?? null,
+      latitude: data.latitude ?? null,
+      longitude: data.longitude ?? null,
       birthDate: data.birthDate ?? null,
-      photoURL: getAvatarSrc(data.photoURL, data.gender),
+      photoURL: data.photoURL ?? '',
       gender: data.gender ?? 'homme',
       coverPhotoURL: getBannerSrc(data.coverPhotoURL),
       verified: data.verified ?? false,
@@ -109,8 +112,6 @@ export function AuthContextProvider({
     } as User);
 
   useEffect(() => {
-    let redirectChecked = false;
-
     const manageUser = async (authUser: AuthUser): Promise<void> => {
       try {
         const { uid, displayName, photoURL } = authUser;
@@ -218,10 +219,10 @@ export function AuthContextProvider({
     };
 
     const handleUserAuth = (authUser: AuthUser | null): void => {
-      setLoading(true);
-
-      if (authUser) void manageUser(authUser);
-      else if (redirectChecked) {
+      if (authUser) {
+        setLoading(true);
+        void manageUser(authUser);
+      } else {
         setUser(null);
         setLoading(false);
       }
@@ -229,16 +230,10 @@ export function AuthContextProvider({
 
     const unsubscribe = onAuthStateChanged(auth, handleUserAuth);
 
-    void getRedirectResult(auth)
-      .then(() => {
-        redirectChecked = true;
-        if (!auth.currentUser) setLoading(false);
-      })
-      .catch((error) => {
-        redirectChecked = true;
-        setError(error as Error);
-        setLoading(false);
-      });
+    /* On ne décide plus de l'état de connexion ici : la restauration de la
+       session par Firebase peut arriver juste après, et conclure trop tôt
+       affichait un écran « déconnecté » pendant une fraction de seconde. */
+    void getRedirectResult(auth).catch((error) => setError(error as Error));
 
     return unsubscribe;
   }, []);
@@ -247,6 +242,22 @@ export function AuthContextProvider({
     if (!user) return;
 
     const { id } = user;
+
+    const updatePresence = (): void => {
+      if (document.visibilityState !== 'visible') return;
+      void updateDoc(doc(usersCollection, id), {
+        lastActiveAt: Date.now()
+      }).catch(() => undefined);
+    };
+
+    updatePresence();
+    const presenceInterval = window.setInterval(updatePresence, 60_000);
+    document.addEventListener('visibilitychange', updatePresence);
+
+    const unsubscribePresence = (): void => {
+      window.clearInterval(presenceInterval);
+      document.removeEventListener('visibilitychange', updatePresence);
+    };
 
     const unsubscribeUser = onSnapshot(doc(usersCollection, id), (doc) => {
       const updatedUser = doc.data() as Partial<User>;
@@ -262,6 +273,7 @@ export function AuthContextProvider({
     );
 
     return () => {
+      unsubscribePresence();
       unsubscribeUser();
       unsubscribeBookmarks();
     };
@@ -345,8 +357,8 @@ export function AuthContextProvider({
 
       await setDoc(ref, {
         id: welcomeId,
-        title: 'Bienvenue sur Inspiration',
-        body: 'Merci d’avoir créé votre compte sur Inspiration.\n\nInspiration est un réseau social pensé pour partager vos idées, vos passions et vos moments dans un espace simple, rapide et respectueux. Vous pouvez publier du texte, des photos, des GIFs, des sondages et des vidéos, programmer vos publications, ajouter un lieu, et échanger en messages privés ou en groupes.\n\nPour bien démarrer : complétez votre profil (photo, bio, lieu, thème), publiez votre premier message, explorez la page « Découvrir » pour trouver des comptes à suivre, créez un statut éphémère (24 h), lancez une chaîne pour diffuser du contenu dont vous êtes le seul auteur, et personnalisez vos préférences dans les paramètres.\n\nVos données restent les vôtres. Nous ne vendons jamais vos informations personnelles. Vous gardez le contrôle total de votre contenu et de votre expérience.\n\nBesoin d’aide ? Consultez les paramètres ou contactez-nous. Bonne exploration sur Inspiration !',
+        title: 'Bienvenue sur My Espace',
+        body: 'Merci d’avoir créé votre compte sur My Espace.\n\nMy Espace est un réseau social pensé pour partager vos idées, vos passions et vos moments dans un espace simple, rapide et respectueux. Vous pouvez publier du texte, des photos, des GIFs, des sondages et des vidéos, programmer vos publications, ajouter un lieu, et échanger en messages privés ou en groupes.\n\nPour bien démarrer : complétez votre profil (photo, bio, lieu, thème), publiez votre premier message, explorez la page « Découvrir » pour trouver des comptes à suivre, créez un statut éphémère (24 h), lancez une chaîne pour diffuser du contenu dont vous êtes le seul auteur, et personnalisez vos préférences dans les paramètres.\n\nVos données restent les vôtres. Nous ne vendons jamais vos informations personnelles. Vous gardez le contrôle total de votre contenu et de votre expérience.\n\nBesoin d’aide ? Consultez les paramètres ou contactez-nous. Bonne exploration sur My Espace !',
         type: 'welcome',
         createdAt: createdMs,
         read: false

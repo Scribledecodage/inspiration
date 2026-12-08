@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
+import cn from 'clsx';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '@lib/context/auth-context';
-import { useModal } from '@lib/hooks/useModal';
 import { manageFollow } from '@lib/firebase/utils';
 import { preventBubbling } from '@lib/utils';
-import { Modal } from '@components/modal/modal';
-import { ActionModal } from '@components/modal/action-modal';
 import { Button } from '@components/ui/button';
 
 type FollowButtonProps = {
@@ -18,7 +16,6 @@ export function FollowButton({
   userTargetUsername
 }: FollowButtonProps): JSX.Element | null {
   const { user } = useAuth();
-  const { open, openModal, closeModal } = useModal();
   const [pending, setPending] = useState(false);
   const [followOverride, setFollowOverride] = useState<boolean | null>(null);
 
@@ -53,7 +50,6 @@ export function FollowButton({
     setFollowOverride(false);
     try {
       await manageFollow('unfollow', userId, userTargetId);
-      closeModal();
     } catch {
       setFollowOverride(null);
       toast.error('Impossible de se désabonner. Réessaie.');
@@ -63,43 +59,24 @@ export function FollowButton({
   };
 
   return (
-    <>
-      <Modal
-        modalClassName='flex flex-col gap-6 max-w-xs bg-main-background w-full p-8 rounded-2xl'
-        open={open}
-        closeModal={closeModal}
-      >
-        <ActionModal
-          title={`Ne plus suivre @${userTargetUsername} ?`}
-          description='Ses publications n’apparaîtront plus dans votre fil d’accueil. Vous pouvez toujours consulter son profil, sauf si ses publications sont protégées.'
-          mainBtnLabel='Ne plus suivre'
-          secondaryBtnLabel='Annuler'
-          action={handleUnfollow}
-          closeModal={closeModal}
-        />
-      </Modal>
-      {userIsFollowed ? (
-        <Button
-          className='dark-bg-tab relative flex min-w-[140px] justify-center self-start whitespace-nowrap border border-light-line-reply px-4 py-1.5
-                     font-bold transition-colors hover:border-accent-red hover:bg-accent-red hover:text-white
-                     dark:border-light-secondary'
-          onClick={preventBubbling(openModal)}
-          disabled={pending}
-          aria-label={`Ne plus suivre @${userTargetUsername}`}
-        >
-          <span>Abonné</span>
-        </Button>
-      ) : (
-        <Button
-          className='self-start border border-main-accent bg-main-accent px-4 py-1.5 font-bold text-white
-                     hover:bg-main-accent/90 focus-visible:bg-main-accent/90 active:bg-main-accent/75'
-          onClick={preventBubbling(handleFollow)}
-          disabled={pending}
-          aria-label={`Suivre @${userTargetUsername}`}
-        >
-          {pending ? 'En cours…' : 'Suivre'}
-        </Button>
+    <Button
+      className={cn(
+        'group relative flex min-w-[104px] shrink-0 justify-center self-center whitespace-nowrap rounded-full px-4 py-1.5 font-bold transition-all duration-200 ease-out active:scale-95',
+        userIsFollowed
+          ? 'border border-light-line-reply hover:border-main-accent hover:bg-main-accent/10 hover:text-main-accent dark:border-light-secondary'
+          : 'border border-main-accent bg-main-accent text-white hover:bg-main-accent/90 focus-visible:bg-main-accent/90 active:bg-main-accent/75'
       )}
-    </>
+      loading={pending}
+      onClick={preventBubbling(userIsFollowed ? handleUnfollow : handleFollow)}
+      aria-label={
+        userIsFollowed
+          ? `Ne plus suivre @${userTargetUsername}`
+          : `Suivre @${userTargetUsername}`
+      }
+    >
+      <span className='transition-transform duration-200 group-hover:scale-105'>
+        {userIsFollowed ? 'Abonné' : 'Suivre'}
+      </span>
+    </Button>
   );
 }

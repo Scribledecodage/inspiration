@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import cn from 'clsx';
 import { doc } from 'firebase/firestore';
-import { useDragControls } from 'framer-motion';
 import { Modal } from '@components/modal/modal';
 import { Button } from '@components/ui/button';
 import { MaterialIcon } from '@components/ui/material-icon';
@@ -11,7 +10,9 @@ import { UserName } from '@components/user/user-name';
 import { UserUsername } from '@components/user/user-username';
 import { useDocument } from '@lib/hooks/useDocument';
 import { useArrayDocument } from '@lib/hooks/useArrayDocument';
+import { useWindow } from '@lib/context/window-context';
 import { tweetsCollection, usersCollection } from '@lib/firebase/collections';
+import type { Variants } from 'framer-motion';
 import type { IconName } from '@components/ui/material-icon';
 
 type TweetStatsPanelProps = {
@@ -30,6 +31,16 @@ type DayStat = {
 const WEEK_DAYS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'] as const;
 
 const MAX_LIKED_USERS = 8;
+
+const sheetAnimation: Variants = {
+  initial: { y: '100%' },
+  animate: {
+    opacity: 1,
+    y: 0,
+    transition: { type: 'spring', damping: 30, stiffness: 300 }
+  },
+  exit: { y: '100%', transition: { duration: 0.2 } }
+};
 
 /**
  * Construit les 7 derniers jours de vues à partir de `viewsByDay`.
@@ -91,7 +102,8 @@ export function TweetStatsPanel({
   open,
   closeModal
 }: TweetStatsPanelProps): JSX.Element {
-  const dragControls = useDragControls();
+  const { width } = useWindow();
+  const isSheet = width < 500;
 
   const { data: tweet, loading } = useDocument(doc(tweetsCollection, tweetId), {
     disabled: !open
@@ -119,11 +131,11 @@ export function TweetStatsPanel({
   return (
     <Modal
       className='flex items-end justify-center p-0 xs:items-center xs:p-4'
+      modalAnimation={isSheet ? sheetAnimation : undefined}
       modalClassName='fixed inset-x-0 bottom-0 flex max-h-[92dvh] w-full flex-col overflow-y-auto overscroll-contain rounded-t-3xl border-t border-light-border bg-main-background p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-dark-border xs:static xs:max-h-[85vh] xs:max-w-md xs:rounded-2xl xs:border xs:p-6'
       open={open}
       closeModal={closeModal}
       drag='y'
-      dragControls={dragControls}
       dragListener={false}
       dragElastic={0.25}
       dragMomentum={false}
@@ -132,15 +144,6 @@ export function TweetStatsPanel({
         if (info.offset.y > 150 || info.velocity.y > 900) closeModal();
       }}
     >
-      <button
-        aria-label='Faire glisser pour fermer les statistiques'
-        className='mx-auto mb-2 flex w-full touch-none justify-center py-2 xs:hidden'
-        onPointerDown={(event) => dragControls.start(event.nativeEvent)}
-        type='button'
-      >
-        <span className='h-1 w-8 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-      </button>
-
       <header className='flex items-start justify-between gap-4'>
         <div>
           <h2 className='text-lg font-bold text-light-primary dark:text-dark-primary'>

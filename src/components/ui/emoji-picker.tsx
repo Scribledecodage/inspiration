@@ -9,7 +9,6 @@
 import cn from 'clsx';
 import { MaterialIcon } from '@components/ui/material-icon';
 import { EMOJI_CATEGORIES, EMOJIS, normalizeEmojiSearch } from '@lib/emoji';
-import { useWindow } from '@lib/context/window-context';
 import type { EmojiEntry } from '@lib/emoji';
 
 type EmojiPickerProps = {
@@ -29,10 +28,6 @@ const RECENT_KEY = 'recentEmojis';
 const MAX_RECENT = 12;
 /* Nombre maximum de résultats affichés pour une recherche. */
 const MAX_RESULTS = 60;
-/* En dessous de cette largeur, c'est une feuille qui remonte du bas. */
-const SHEET_WIDTH = 640;
-/* Distance de glissement au-delà de laquelle la feuille se referme. */
-const DRAG_CLOSE = 80;
 
 function readRecentEmojis(): string[] {
   if (typeof window === 'undefined') return [];
@@ -113,10 +108,9 @@ function EmojiButton({
  * n'est calculé en JavaScript pendant l'ouverture, et la page n'est jamais
  * verrouillée : sa barre de défilement ne bouge pas.
  *
- * Sur téléphone, c'est une feuille qui remonte du bas, que l'on peut
- * refermer en la tirant vers le bas. Sur ordinateur, une fenêtre centrée
- * comme les autres : les catégories sont listées à la verticale et le
- * bouton bleu suit la section que l'on est en train de parcourir.
+ * C'est toujours une feuille simple qui remonte du bas, que l'on peut
+ * refermer en la tirant vers le bas. Les catégories restent sur une ligne,
+ * comme sur téléphone.
  */
 export function EmojiPicker({
   open,
@@ -125,14 +119,12 @@ export function EmojiPicker({
   value,
   caret
 }: EmojiPickerProps): JSX.Element {
-  const { width } = useWindow();
   const panelRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
-  const dragRef = useRef<{ startY: number; distance: number } | null>(null);
 
-  /* En dessous de cette largeur, c'est une feuille qui remonte du bas. */
-  const isSheet = width < SHEET_WIDTH;
+  /* Toujours une feuille simple qui remonte du bas, écran large compris. */
+  const isSheet = true;
 
   const [query, setQuery] = useState('');
   const [recent, setRecent] = useState<string[]>([]);
@@ -387,44 +379,6 @@ export function EmojiPicker({
     onSelect(emoji);
   };
 
-  /* Sur téléphone, la barre du haut permet de faire glisser la feuille vers
-     le bas pour la refermer. */
-  const handleDragStart = (
-    event: React.PointerEvent<HTMLButtonElement>
-  ): void => {
-    if (!isSheet) return;
-
-    event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = { startY: event.clientY, distance: 0 };
-  };
-
-  const handleDragMove = (
-    event: React.PointerEvent<HTMLButtonElement>
-  ): void => {
-    const drag = dragRef.current;
-    const panel = panelRef.current;
-
-    if (!drag || !panel) return;
-
-    const distance = Math.max(0, event.clientY - drag.startY);
-    drag.distance = distance;
-
-    panel.style.transform = `translateY(${distance}px)`;
-  };
-
-  const handleDragEnd = (): void => {
-    const drag = dragRef.current;
-    const panel = panelRef.current;
-
-    dragRef.current = null;
-
-    if (!drag || !panel) return;
-
-    panel.style.transform = '';
-
-    if (drag.distance > DRAG_CLOSE) closeModal();
-  };
-
   /* Sans l'API native, on se contente d'afficher ou non la fenêtre. */
   if (nativePopover === null) return <></>;
   if (!nativePopover && !open) return <></>;
@@ -450,7 +404,7 @@ export function EmojiPicker({
              Dès que la fenêtre n'est plus une feuille (à partir de 640 px,
              comme le test `isSheet`), elle garde une taille de fenêtre
              classique : sans cela, elle occupait tout l'écran. */
-          'emoji-picker max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-lg border-t border-light-border bg-main-background shadow-2xl dark:border-dark-border sm:h-[560px] sm:max-h-[85vh] sm:max-w-2xl sm:rounded-lg sm:border',
+          'emoji-picker max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-lg border-t border-light-border bg-main-background shadow-2xl dark:border-dark-border',
           /* Repli sans l'API native : la fenêtre est affichée normalement. */
           !nativePopover && '!flex !transform-none !opacity-100'
         )}
@@ -474,21 +428,6 @@ export function EmojiPicker({
         }}
         onPointerDown={(event): void => event.stopPropagation()}
       >
-        {/* Barre fine : sur téléphone, elle sert de poignée pour faire
-          glisser la feuille vers le bas et la refermer. Au-delà de 640 px
-          (la fenêtre n'est plus une feuille), elle n'a plus lieu d'être. */}
-        <button
-          aria-label='Faire glisser pour fermer le sélecteur d’emoji'
-          className='flex w-full shrink-0 touch-none justify-center py-3 sm:hidden'
-          onPointerDown={handleDragStart}
-          onPointerMove={handleDragMove}
-          onPointerUp={handleDragEnd}
-          onPointerCancel={handleDragEnd}
-          type='button'
-        >
-          <span className='h-1 w-10 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-        </button>
-
         <div className='flex shrink-0 items-center justify-between gap-3 px-4 py-2.5'>
           <h2 className='text-lg font-bold text-light-primary dark:text-dark-primary'>
             Emojis
@@ -564,7 +503,7 @@ export function EmojiPicker({
           {!isSheet && !isSearching && (
             <nav
               aria-label='Catégories d’emoji'
-              className='flex w-32 shrink-0 flex-col items-stretch gap-0.5 overflow-y-auto border-r border-light-border/60 py-2 dark:border-dark-border/60'
+              className='flex w-32 shrink-0 flex-col items-stretch gap-0.5 overflow-y-auto border-r border-light-border py-2 dark:border-dark-border'
             >
               <SectionButton
                 active={activeSection === 'all'}

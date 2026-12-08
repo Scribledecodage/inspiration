@@ -1,4 +1,4 @@
-import { AI_DEFAULT_MODEL, AI_MODELS } from '@lib/types/ai';
+﻿import { AI_DEFAULT_MODEL, AI_MODELS } from '@lib/types/ai';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 /**
@@ -239,7 +239,7 @@ export default async function handler(
   else if (task === 'chat')
     messages.push({
       role: 'system',
-      content: `Tu es l'assistant d'Inspiration, un réseau social. Tu réponds en ${firstNonEmpty(
+      content: `Tu es l'assistant de My Espace, un réseau social. Tu réponds en ${firstNonEmpty(
         body.language,
         'français'
       )}, de façon concise et utile.`
@@ -264,7 +264,7 @@ export default async function handler(
 
   if (endpoint.includes('openrouter.ai')) {
     headers['HTTP-Referer'] = process.env.NEXT_PUBLIC_URL ?? '';
-    headers['X-Title'] = 'Inspiration';
+    headers['X-Title'] = 'My Espace';
   }
 
   /* On essaie le modèle demandé, puis les suivants : un point gratuit

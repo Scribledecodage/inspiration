@@ -1,8 +1,8 @@
 import cn from 'clsx';
 import { Button } from '@components/ui/button';
 import { MaterialIcon } from '@components/ui/material-icon';
+import { MobileMenuButton } from '@components/common/mobile-menu-button';
 import { ToolTip } from '@components/ui/tooltip';
-import { MobileSidebar } from '@components/sidebar/mobile-sidebar';
 import type { ReactNode } from 'react';
 import type { IconName } from '@components/ui/material-icon';
 
@@ -27,18 +27,20 @@ export function MainHeader({
   className,
   disableSticky,
   useActionButton,
-  useMobileSidebar,
   beforeTitle,
   action
 }: HomeHeaderProps): JSX.Element {
   return (
     <header
       className={cn(
-        'hover-animation glass-header z-20 flex min-h-[var(--header-height)] items-center gap-6 border-b border-light-border/60 px-4 py-3 transition-colors dark:border-dark-border/60',
+        'hover-animation glass-header z-20 flex min-h-[var(--header-height)] items-center gap-3 border-b border-light-border px-4 py-3 transition-colors dark:border-dark-border',
         !disableSticky && 'sticky top-0',
-        className ?? 'flex items-center gap-6'
+        className ?? 'flex items-center gap-3'
       )}
     >
+      {/* Menu général sur mobile : la barre du bas n'a que cinq onglets,
+          le reste (listes, réglages, apparence…) vit dans ce menu. */}
+      {!useActionButton && <MobileMenuButton className='-ml-2 xs:hidden' />}
       {useActionButton && (
         <Button
           className='dark-bg-tab group relative p-3 hover:bg-light-primary/10 active:bg-light-primary/20
@@ -56,17 +58,12 @@ export function MainHeader({
       {title && (
         /* Titre de page : petit et net. Il indique la page courante, il
            n'a pas besoin de pontifier le contenu. */
-        <h2 className='text-[1.25rem] leading-tight' key={title}>
+        <h2 className='section-title-lg min-w-0 truncate' key={title}>
           {title}
         </h2>
       )}
       {children && (
         <div className='ml-auto flex items-center gap-2'>{children}</div>
-      )}
-      {useMobileSidebar && (
-        <div className={cn(!children && 'ml-auto')}>
-          <MobileSidebar hideTrigger />
-        </div>
       )}
     </header>
   );

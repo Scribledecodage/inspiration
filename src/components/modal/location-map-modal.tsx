@@ -12,13 +12,13 @@ import { MaterialIcon } from '@components/ui/material-icon';
 import type { Variants } from 'framer-motion';
 
 const sheetAnimation: Variants = {
-  initial: { opacity: 0, y: '100%' },
+  initial: { y: '100%' },
   animate: {
     opacity: 1,
     y: 0,
     transition: { type: 'spring', damping: 30, stiffness: 300 }
   },
-  exit: { opacity: 0, y: '100%', transition: { duration: 0.2 } }
+  exit: { y: '100%', transition: { duration: 0.2 } }
 };
 
 type LayerMode = 'standard' | 'satellite';

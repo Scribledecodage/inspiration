@@ -14,7 +14,7 @@ export function MainContainer({
     <main
       className={cn(
         `hover-animation flex min-h-[100dvh] w-full min-w-0 max-w-xl flex-col
-         border-x-0 border-light-border/70 pb-28 dark:border-dark-border/70 xs:border-x xs:pb-12`,
+         overflow-x-clip border-x-0 border-light-border pb-28 dark:border-dark-border xs:border-x xs:pb-12`,
         className
       )}
     >

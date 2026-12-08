@@ -17,8 +17,8 @@ import type { User } from '@lib/types/user';
 // Contenu de la notification (miroir de notifications/announcement.json).
 const ANNOUNCEMENT = {
   id: 'team-announcement-1',
-  title: 'Nouveautés sur Inspiration',
-  body: 'L’équipe Inspiration est heureuse de vous annoncer les dernières nouveautés de la plateforme.\n\n• Messagerie améliorée : sélection par appui long, suppression avec confirmation.\n• Chaînes : créez votre propre chaîne et partagez du contenu.\n• Statuts : partagez des moments éphémères (24 h).\n• Notifications : une page dédiée pour suivre toute l’activité.\n• Localisation : ajoutez un lieu à vos publications et visualisez-le sur une carte.\n• Programmation : programmez vos publications pour plus tard.\n\nMerci de faire partie de la communauté Inspiration. À très bientôt !',
+  title: 'Nouveautés sur My Espace',
+  body: 'L’équipe My Espace est heureuse de vous annoncer les dernières nouveautés de la plateforme.\n\n• Messagerie améliorée : sélection par appui long, suppression avec confirmation.\n• Chaînes : créez votre propre chaîne et partagez du contenu.\n• Statuts : partagez des moments éphémères (24 h).\n• Notifications : une page dédiée pour suivre toute l’activité.\n• Localisation : ajoutez un lieu à vos publications et visualisez-le sur une carte.\n• Programmation : programmez vos publications pour plus tard.\n\nMerci de faire partie de la communauté My Espace. À très bientôt !',
   type: 'announcement' as const
 };
 
@@ -34,7 +34,7 @@ export default function AdminNotifications(): JSX.Element {
   if (!isAdmin) {
     return (
       <MainContainer>
-        <SEO title='Admin / Netblog' />
+        <SEO title='Admin / My Espace' />
         <p className='p-4 text-sm text-light-secondary dark:text-dark-secondary'>
           Accès réservé.
         </p>
@@ -75,7 +75,7 @@ export default function AdminNotifications(): JSX.Element {
 
   return (
     <MainContainer>
-      <SEO title='Admin Notifications / Netblog' />
+      <SEO title='Admin Notifications / My Espace' />
       <MainHeader
         useMobileSidebar
         title='Envoyer une notification'

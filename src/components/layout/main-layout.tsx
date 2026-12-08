@@ -1,22 +1,49 @@
+import { useRouter } from 'next/router';
 import { SWRConfig } from 'swr';
 import { Toaster } from 'react-hot-toast';
 import { fetchJSON } from '@lib/fetch';
 import { WindowContextProvider } from '@lib/context/window-context';
 import { Sidebar } from '@components/sidebar/sidebar';
 import { SwipeContainer } from '@components/home/swipe-container';
+import { FollowCard } from '@components/aside/follow-card';
+import { MaterialIcon } from '@components/ui/material-icon';
 import type { DefaultToastOptions } from 'react-hot-toast';
 import type { LayoutProps } from './common-layout';
 
 const toastOptions: DefaultToastOptions = {
+  className: 'app-toast',
   style: {
-    color: 'white',
-    borderRadius: '4px',
-    backgroundColor: 'rgb(var(--main-accent))'
+    borderRadius: '16px',
+    backgroundColor: 'rgb(var(--main-background))',
+    boxShadow: '0 12px 32px rgb(15 23 42 / 0.16)'
   },
-  success: { duration: 4000 }
+  icon: (
+    <span className='app-toast-icon text-main-accent'>
+      <MaterialIcon className='h-5 w-5' iconName='info' />
+    </span>
+  ),
+  success: {
+    duration: 4000,
+    icon: (
+      <span className='app-toast-icon text-main-accent'>
+        <MaterialIcon className='h-5 w-5' iconName='check_circle' />
+      </span>
+    )
+  },
+  error: {
+    icon: (
+      <span className='app-toast-icon text-accent-red'>
+        <MaterialIcon className='h-5 w-5' iconName='warning' />
+      </span>
+    )
+  }
 };
 
 export function MainLayout({ children }: LayoutProps): JSX.Element {
+  const { asPath } = useRouter();
+  const currentPath = asPath.split(/[?#]/, 1)[0];
+  const showFeedAside = currentPath === '/home' || currentPath === '/people';
+
   return (
     <div className='flex w-full justify-center gap-0 lg:gap-4'>
       <WindowContextProvider>
@@ -27,12 +54,22 @@ export function MainLayout({ children }: LayoutProps): JSX.Element {
               <SwipeContainer>{children}</SwipeContainer>
             </div>
           </SWRConfig>
+          {/* Espace symétrique de la barre latérale : le fil reste bien
+              centré au milieu de l'écran. Sur l'accueil, il accueille la
+              carte de découverte. */}
+          {showFeedAside && (
+            <div className='hidden shrink-0 xl:block xl:w-[400px]'>
+              <div className='sticky top-0 py-3 pl-4'>
+                <FollowCard />
+              </div>
+            </div>
+          )}
         </div>
       </WindowContextProvider>
       <Toaster
-        position='bottom-center'
+        position='bottom-right'
         toastOptions={toastOptions}
-        containerClassName='mb-12 xs:mb-0'
+        containerClassName='mb-20 mr-3 xs:mb-4 xs:mr-4'
       />
     </div>
   );

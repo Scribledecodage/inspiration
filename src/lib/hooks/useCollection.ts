@@ -22,6 +22,16 @@ export type UseCollectionOptions = {
   includeUser?: boolean;
   allowNull?: boolean;
   disabled?: boolean;
+  /* Ne jamais remplacer la liste affichée par une plus courte. Indispensable
+     pour les fils paginés : l'instantané du cache local reçu lors d'une
+     reconnexion peut être incomplet, et remplacer la liste par ce plus court
+     fait s'effondrer la page (le navigateur remonte en haut) et clignoter les
+     publications retirées. */
+  keepLongest?: boolean;
+  /* Quand la requête ne renvoie plus rien, republier une liste vide au lieu
+     de garder l'ancienne. Indispensable pour les pastilles : une
+     notification lue doit disparaître immédiatement de la barre latérale. */
+  clearOnEmpty?: boolean;
   /* La liste n'est plus vidée pendant un rafraîchissement : l'option est
      gardée pour la compatibilité, mais elle n'a plus d'effet. */
   preserve?: boolean;
@@ -33,6 +43,8 @@ export function useCollection<T>(
     includeUser: true;
     allowNull?: boolean;
     disabled?: boolean;
+    keepLongest?: boolean;
+    clearOnEmpty?: boolean;
     preserve?: boolean;
   }
 ): DataWithUser<T>;
@@ -64,10 +76,14 @@ export function useCollection<T>(
 
   const cachedQuery = useCacheQuery(query);
 
-  const { includeUser, allowNull, disabled } = options ?? {};
+  const { includeUser, allowNull, disabled, clearOnEmpty, keepLongest } =
+    options ?? {};
 
   useEffect(() => {
-    if (disabled) {
+    /* Sans requête valide (pas encore de compte connecté), on n'écoute
+       rien : Firestore lèverait une erreur au lieu d'attendre la requête
+       suivante. */
+    if (disabled || !cachedQuery) {
       setLoading(false);
       return;
     }
@@ -83,11 +99,15 @@ export function useCollection<T>(
     ): void => {
       filled.current = true;
 
-      setData(
-        currentData.map((item) => ({
-          ...item,
-          user: getCachedUser(item.createdBy) as User
-        }))
+      const mapped = currentData.map((item) => ({
+        ...item,
+        user: getCachedUser(item.createdBy) as User
+      }));
+
+      setData((current) =>
+        keepLongest && current && mapped.length < current.length
+          ? current
+          : mapped
       );
       setFromCache(isFromCache);
       setLoading(false);
@@ -122,6 +142,18 @@ export function useCollection<T>(
         const snapshotId = ++latestSnapshot.current;
 
         if (allowNull && !data.length) {
+          /* Une liste qui doit pouvoir se vider (pastilles de notification)
+             republie l'instantané vide : sinon l'ancienne liste reste à
+             l'écran et la pastille ne s'efface jamais. */
+          if (clearOnEmpty) {
+            filled.current = true;
+            setData([]);
+            setFromCache(isFromCache);
+            setLoading(false);
+
+            return;
+          }
+
           /* Instantané vide : on ne vide la liste que si elle ne l'a jamais
              été. Sinon, on attend l'instantané suivant (le cache local n'a
              pas encore répondu). */

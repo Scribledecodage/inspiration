@@ -13,11 +13,8 @@ import {
 } from '@lib/firebase/utils';
 import { getStorageErrorMessage, uploadImages } from '@lib/supabase/storage';
 import { useAuth } from '@lib/context/auth-context';
-import { useWindow } from '@lib/context/window-context';
 import { sleep } from '@lib/utils';
 import { fillImagesSizes, getImagesData } from '@lib/validation';
-import { askAiToReply } from '@lib/ai-tweet';
-import { mentionsAi } from '@lib/mentions';
 import { notifyUser, preview } from '@lib/notifications';
 import { UserAvatar } from '@components/user/user-avatar';
 import { MaterialIcon } from '@components/ui/material-icon';
@@ -34,17 +31,17 @@ import { findLink, fetchLinkPreview } from '@lib/link-preview';
 import type { LinkPreviewData } from '@lib/link-preview';
 import { GifPickerModal } from '@components/modal/gif-picker-modal';
 import { PollModal } from '@components/modal/poll-modal';
-import { EmojiPicker } from '@components/ui/emoji-picker';
 import { ScheduleModal } from '@components/modal/schedule-modal';
 import { LocationModal } from '@components/modal/location-modal';
 import { InputOptions } from './input-options';
 import { useModal } from '@lib/hooks/useModal';
 import { Modal } from '@components/modal/modal';
-import { ActionModal } from '@components/modal/action-modal';
+import { Button } from '@components/ui/button';
+import { saveDraft } from '@lib/drafts';
+import { Dialog } from '@headlessui/react';
 import type { ReactNode, FormEvent, ChangeEvent, ClipboardEvent } from 'react';
 import type { WithFieldValue } from 'firebase/firestore';
 import type { Variants } from 'framer-motion';
-import type { DragControls } from 'framer-motion';
 import type { User } from '@lib/types/user';
 import type { Tweet, TweetPoll } from '@lib/types/tweet';
 import type { FilesWithId, ImagesPreview } from '@lib/types/file';
@@ -57,13 +54,7 @@ type InputProps = {
   children?: ReactNode;
   replyModal?: boolean;
   closeModal?: () => void;
-  sheetHandle?: boolean;
-  dragControls?: DragControls;
 };
-
-/* En dessous de cette largeur, le sélecteur d'emoji est une feuille qui
-   recouvre le bas de l'écran. */
-const EMOJI_SHEET_WIDTH = 640;
 
 export const variants: Variants = {
   initial: { opacity: 0 },
@@ -77,9 +68,7 @@ export function Input({
   disabled,
   children,
   replyModal,
-  closeModal,
-  sheetHandle,
-  dragControls
+  closeModal
 }: InputProps): JSX.Element {
   const [selectedImages, setSelectedImages] = useState<FilesWithId>([]);
   const [imagesPreview, setImagesPreview] = useState<ImagesPreview>([]);
@@ -93,11 +82,6 @@ export function Input({
   const [photosOpen, setPhotosOpen] = useState(false);
   const [poll, setPoll] = useState<TweetPoll | null>(null);
   const [pollOpen, setPollOpen] = useState(false);
-  const [emojiOpen, setEmojiOpen] = useState(false);
-  /* Texte en cours de saisie : il est repris en aperçu dans le sélecteur
-     d'emoji. La valeur est suivie en direct, le curseur est mis à jour à
-     l'ouverture et après chaque emoji inséré. */
-  const [emojiCaret, setEmojiCaret] = useState(0);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [scheduledDate, setScheduledDate] = useState<Date | null>(null);
   const [tweetLocation, setTweetLocation] = useState<string | null>(null);
@@ -117,13 +101,8 @@ export function Input({
   const previewUrlRef = useRef<string | null>(null);
 
   const { user, isAdmin } = useAuth();
-  const { width } = useWindow();
   const { name, username, photoURL, gender, avatarShape, avatarFrame } =
     user as User;
-
-  /* Sur téléphone, le sélecteur d'emoji est une feuille : le clavier la
-     recouvrirait. */
-  const isEmojiSheet = width < EMOJI_SHEET_WIDTH;
 
   /* Confirmation avant d'effacer la publication (icône de la poubelle,
      touche Échap). */
@@ -137,17 +116,6 @@ export function Input({
 
   const previewCount = imagesPreview.length;
   const isUploadingImages = !!previewCount;
-
-  /* La zone de publication contient-elle quelque chose ? C'est ce qui
-     rend l'icône « effacer » utilisable. */
-  const hasContent = Boolean(
-    inputValue.trim() ||
-      imagesPreview.length ||
-      poll ||
-      scheduledDate ||
-      tweetLocation ||
-      audioURL
-  );
 
   useEffect(
     () => {
@@ -253,23 +221,8 @@ export function Input({
 
     const { id: tweetId } = await getDoc(tweetRef);
 
-    /* La publication mentionne l'assistant : il y répond. La réponse arrive
-       dans la discussion, comme une réponse de plus. */
-    if (mentionsAi(inputValue)) {
-      void askAiToReply(
-        tweetId,
-        userId,
-        parent?.username ?? null,
-        inputValue.trim() || null,
-        tweetData.images as ImagesPreview | null
-      ).then((result) => {
-        if (!result.ok)
-          toast.error(result.error ?? 'L’assistant n’a pas répondu.');
-      });
-    }
-
     /* La personne dont on a repris la publication est prévenue, avec
-       l'aperçu de la réponse. L'assistant, lui, ne reçoit rien. */
+       l'aperçu de la réponse. */
     if (parent) {
       const parentTweet = await getDoc(doc(tweetsCollection, parent.id)).catch(
         () => null
@@ -282,7 +235,8 @@ export function Input({
           authorId,
           'reply',
           `${name} a répondu à votre publication`,
-          preview(inputValue)
+          preview(inputValue),
+          { name, username, photoURL, gender }
         );
     }
 
@@ -357,41 +311,6 @@ export function Input({
     inputRef.current?.focus({ preventScroll: true });
   };
 
-  /* L'emoji est inséré à l'endroit du curseur, pas à la fin du texte : on
-     peut continuer d'écrire à la suite. Le curseur est replacé juste après
-     l'emoji. */
-  const handleEmojiSelect = (emoji: string): void => {
-    const input = inputRef.current;
-
-    if (!input) {
-      setInputValue((current) => current + emoji);
-      return;
-    }
-
-    const start = input.selectionStart ?? input.value.length;
-    const end = input.selectionEnd ?? start;
-
-    setInputValue(
-      (current) => current.slice(0, start) + emoji + current.slice(end)
-    );
-
-    /* Le curseur avance : l'aperçu du sélecteur suit. */
-    setEmojiCaret(start + emoji.length);
-
-    /* Sur téléphone, on ne rend pas le focus à la zone de saisie : le
-       clavier se rouvrirait par-dessus la feuille d'emoji. Sur ordinateur, on
-       le rend pour pouvoir continuer à écrire. Dans les deux cas, le focus
-       ne doit pas faire défiler la page. */
-    if (isEmojiSheet) return;
-
-    requestAnimationFrame((): void => {
-      input.focus({ preventScroll: true });
-
-      const position = start + emoji.length;
-      input.setSelectionRange(position, position);
-    });
-  };
-
   const removeImage = (targetId: string) => (): void => {
     setSelectedImages(selectedImages.filter(({ id }) => id !== targetId));
     setSelectedGifs(selectedGifs.filter(({ id }) => id !== targetId));
@@ -428,6 +347,35 @@ export function Input({
     inputRef.current?.blur();
   };
 
+  const closeComposer = (): void => {
+    if (closeModal) closeModal();
+    else discardTweet();
+  };
+
+  /* Fermer la fenêtre de publication abandonne le texte en cours sans
+     afficher une seconde fenêtre de confirmation. */
+  const handleCancel = (): void => {
+    discardTweet();
+    closeComposer();
+  };
+
+  const handleSaveDraft = (): void => {
+    if (inputValue.trim()) {
+      saveDraft(inputValue);
+      toast.success('Brouillon enregistré');
+    }
+
+    discardTweet();
+    closeDiscardModal();
+    closeComposer();
+  };
+
+  const handleDiscard = (): void => {
+    discardTweet();
+    closeDiscardModal();
+    closeComposer();
+  };
+
   const handleChange = ({
     target: { value }
   }: ChangeEvent<HTMLTextAreaElement>): void => {
@@ -456,6 +404,9 @@ export function Input({
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>): void => {
     e.preventDefault();
+    // Rien à publier : on n'envoie jamais une publication vide (par exemple
+    // quand Entrée est pressée dans un champ imbriqué).
+    if (!isValidTweet) return;
     void sendTweet();
   };
 
@@ -463,7 +414,9 @@ export function Input({
 
   const formId = useId();
 
-  const inputLimit = isAdmin ? 560 : 280;
+  /* Limite très large : de quoi écrire un texte de plusieurs milliers de
+     lignes. Le compteur et l'anneau de progression restent affichés. */
+  const inputLimit = isAdmin ? 100000 : 50000;
 
   const inputLength = inputValue.length;
   const isValidInput = !!inputValue.trim().length;
@@ -473,44 +426,78 @@ export function Input({
     !isCharLimitExceeded &&
     (isValidInput || isUploadingImages || Boolean(poll) || Boolean(audioURL));
 
+  /* Barre d'outils de la publication : les mêmes icônes partout. Dans la
+     fenêtre, elle est posée en bas, sous une ligne de séparation ; dans la
+     zone en ligne, elle reste dans la colonne de texte. */
+  const inputOptions = (
+    <InputOptions
+      reply={reply}
+      modal={modal}
+      hasPoll={Boolean(poll)}
+      scheduled={Boolean(scheduledDate)}
+      hasLocation={Boolean(tweetLocation)}
+      isValidTweet={isValidTweet}
+      isCharLimitExceeded={isCharLimitExceeded}
+      onPhotosClick={() => setPhotosOpen(true)}
+      onGifClick={() => setGifOpen(true)}
+      onPollClick={() => setPollOpen(true)}
+      onLocationClick={() => setLocationOpen(true)}
+    />
+  );
+
   return (
     <form
       className={cn('flex flex-col', {
         '-mx-4': reply,
         'gap-2': replyModal,
-        'cursor-not-allowed': disabled
+        'cursor-not-allowed': disabled,
+        'h-full': modal
       })}
       onSubmit={handleSubmit}
     >
-      {/* Confirmation avant d'effacer la publication : c'est un geste
-          destructif, on demande. */}
+      {/* Fermeture d'une publication en cours : elle peut être gardée en
+          brouillon, supprimée, ou l'on revient simplement à l'écriture. */}
       <Modal
-        modalClassName='max-w-xs bg-main-background w-full p-8 rounded-2xl'
+        modalClassName='max-w-sm bg-main-background w-full p-6 rounded-2xl'
         open={discardOpen}
         closeModal={closeDiscardModal}
       >
-        <ActionModal
-          title='Supprimer la publication ?'
-          description='Cette action est irréversible et votre brouillon sera perdu.'
-          mainBtnClassName='bg-accent-red hover:bg-accent-red/90 active:bg-accent-red/75'
-          mainBtnLabel='Supprimer'
-          action={(): void => {
-            discardTweet();
-            closeDiscardModal();
-          }}
-          closeModal={closeDiscardModal}
-        />
+        <div className='flex flex-col gap-6'>
+          <div className='flex flex-col gap-2'>
+            <Dialog.Title className='text-xl font-bold'>
+              Quitter la publication ?
+            </Dialog.Title>
+            <Dialog.Description className='text-light-secondary dark:text-dark-secondary'>
+              Votre texte n’a pas encore été publié. Enregistrez-le en brouillon
+              pour le retrouver plus tard.
+            </Dialog.Description>
+          </div>
+          <div className='flex flex-col gap-3'>
+            <button
+              className='custom-button main-tab bg-main-accent font-bold text-white
+                         hover:bg-main-accent/90 active:bg-main-accent/75'
+              onClick={handleSaveDraft}
+              type='button'
+            >
+              Enregistrer le brouillon
+            </button>
+            <button
+              className='custom-button main-tab font-bold text-accent-red
+                         hover:bg-accent-red/10 active:bg-accent-red/20'
+              onClick={handleDiscard}
+              type='button'
+            >
+              Supprimer
+            </button>
+            <Button
+              className='border border-light-line-reply dark:border-light-secondary dark:text-light-border'
+              onClick={closeDiscardModal}
+            >
+              Annuler
+            </Button>
+          </div>
+        </div>
       </Modal>
-      {sheetHandle && dragControls && (
-        <button
-          aria-label='Faire glisser pour fermer la fenêtre'
-          className='flex w-full touch-none justify-center py-3 lg:hidden'
-          onPointerDown={(event) => dragControls.start(event.nativeEvent)}
-          type='button'
-        >
-          <span className='h-1 w-10 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-        </button>
-      )}
       <GifPickerModal
         open={gifOpen}
         closeModal={() => setGifOpen(false)}
@@ -531,13 +518,6 @@ export function Input({
         closeModal={() => setPollOpen(false)}
         onApply={setPoll}
       />
-      <EmojiPicker
-        caret={emojiCaret}
-        open={emojiOpen}
-        closeModal={(): void => setEmojiOpen(false)}
-        onSelect={handleEmojiSelect}
-        value={inputValue}
-      />
       <ScheduleModal
         open={scheduleOpen}
         closeModal={() => setScheduleOpen(false)}
@@ -552,6 +532,19 @@ export function Input({
       />
       {loading && (
         <motion.i className='h-1 animate-pulse bg-main-accent' {...variants} />
+      )}
+      {/* En-tête de la fenêtre de publication. */}
+      {modal && (
+        <div className='sticky top-0 z-20 flex items-center justify-between gap-2 bg-main-background px-4 pb-1 pt-2'>
+          <button
+            className='-ml-2 rounded-full px-2 py-1 text-[15px] font-medium text-main-accent
+                       transition hover:bg-main-accent/10'
+            onClick={handleCancel}
+            type='button'
+          >
+            Annuler
+          </button>
+        </div>
       )}
       {children}
       {reply && visited && (
@@ -574,7 +567,9 @@ export function Input({
             ? 'pt-3 pb-1'
             : replyModal
             ? 'pt-0'
-            : 'border-b-2 border-light-border dark:border-dark-border',
+            : modal
+            ? 'min-h-0 flex-1 content-start pb-2'
+            : 'feed-divider border-b',
           (disabled || loading) && 'pointer-events-none opacity-50'
         )}
         htmlFor={formId}
@@ -583,22 +578,7 @@ export function Input({
             réglage « Tout le monde », et non parmi les outils de création.
             Grise tant que la zone est vide, bleue dès qu'il y a quelque
             chose à supprimer. */}
-        {!reply && !replyModal && !modal && (
-          <button
-            aria-label='Effacer le brouillon'
-            className={cn(
-              'absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full transition',
-              hasContent
-                ? 'text-main-accent hover:bg-main-accent/10'
-                : 'text-light-secondary/50 dark:text-dark-secondary/50'
-            )}
-            disabled={!hasContent}
-            onClick={openDiscardModal}
-            type='button'
-          >
-            <MaterialIcon className='h-5 w-5' iconName='delete' />
-          </button>
-        )}
+
         <UserAvatar
           src={photoURL}
           alt={name}
@@ -627,12 +607,7 @@ export function Input({
             recording={recordingOpen}
             onDiscardRequest={openDiscardModal}
             popupOpen={
-              emojiOpen ||
-              photosOpen ||
-              gifOpen ||
-              pollOpen ||
-              scheduleOpen ||
-              locationOpen
+              photosOpen || gifOpen || pollOpen || scheduleOpen || locationOpen
             }
             recorder={
               <VoiceRecorder
@@ -716,34 +691,21 @@ export function Input({
               </div>
             )}
           </InputForm>
-          <AnimatePresence initial={false}>
-            {(reply ? reply && visited && !loading : !loading) && (
-              <InputOptions
-                reply={reply}
-                modal={modal}
-                inputLimit={inputLimit}
-                inputLength={inputLength}
-                hasPoll={Boolean(poll)}
-                scheduled={Boolean(scheduledDate)}
-                hasLocation={Boolean(tweetLocation)}
-                isValidTweet={isValidTweet}
-                isCharLimitExceeded={isCharLimitExceeded}
-                onPhotosClick={(): void => setPhotosOpen(true)}
-                onGifClick={() => setGifOpen(true)}
-                onPollClick={() => setPollOpen(true)}
-                onEmojiClick={(): void => {
-                  const input = inputRef.current;
-
-                  setEmojiCaret(input?.selectionStart ?? inputValue.length);
-                  setEmojiOpen(true);
-                }}
-                onScheduleClick={() => setScheduleOpen(true)}
-                onLocationClick={() => setLocationOpen(true)}
-              />
-            )}
-          </AnimatePresence>
+          {!modal && (
+            <AnimatePresence initial={false}>
+              {(reply ? reply && visited && !loading : !loading) &&
+                inputOptions}
+            </AnimatePresence>
+          )}
         </div>
       </label>
+      {/* Pied de la fenêtre de publication : le public concerné, puis les
+          outils et le compteur, séparés du texte. */}
+      {modal && !loading && (
+        <div className='sticky bottom-0 border-t border-light-border bg-main-background px-4 py-2 dark:border-dark-border'>
+          {inputOptions}
+        </div>
+      )}
     </form>
   );
 }

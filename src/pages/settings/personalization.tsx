@@ -1,4 +1,4 @@
-import { useRequireAuth } from '@lib/hooks/useRequireAuth';
+﻿import { useRequireAuth } from '@lib/hooks/useRequireAuth';
 import { UserContextProvider } from '@lib/context/user-context';
 import { UserEditProfile } from '@components/user/user-edit-profile';
 import { SEO } from '@components/common/seo';
@@ -11,7 +11,7 @@ export default function SettingsPersonalizationPage(): JSX.Element {
 
   return (
     <>
-      <SEO title='Personnalisation / Réglages / Netblog' />
+      <SEO title='Personnalisation / Réglage / My Espace' />
       <UserContextProvider value={{ user, loading: false }}>
         <UserEditProfile pageMode />
       </UserContextProvider>

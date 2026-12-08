@@ -1,4 +1,6 @@
 import cn from 'clsx';
+import { motion } from 'framer-motion';
+import { MaterialIcon } from './material-icon';
 
 type ToggleProps = {
   checked: boolean;
@@ -11,12 +13,8 @@ type ToggleProps = {
 /**
  * Interrupteur à deux états.
  *
- * Il est piloté par un bouton (et non une case à cocher) : il se manipule
- * au doigt, et l'état reste lisible au premier regard.
- *
- * La position de la pastille est donnée explicitement (et non par une
- * transformation) : elle reste donc du bon côté, quel que soit le
- * navigateur.
+ * Pastille pleine quand il est actif, avec un rond blanc coché : l'état reste
+ * lisible au premier regard. La couleur est celle choisie dans Apparence.
  */
 export function Toggle({
   checked,
@@ -30,7 +28,7 @@ export function Toggle({
       aria-checked={checked}
       aria-label={label}
       className={cn(
-        'relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200',
+        'relative flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200',
         checked ? 'bg-main-accent' : 'bg-light-border dark:bg-dark-border',
         disabled && 'cursor-not-allowed opacity-50',
         className
@@ -40,14 +38,16 @@ export function Toggle({
       role='switch'
       type='button'
     >
-      <span
-        aria-hidden='true'
+      <motion.span
+        animate={{ x: checked ? 20 : 0 }}
         className={cn(
-          'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm ring-1 ring-black/5',
-          'transition-[left] duration-200 ease-out',
-          checked ? 'left-[1.125rem]' : 'left-0.5'
+          'flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-sm',
+          checked ? 'text-main-accent' : 'text-transparent'
         )}
-      />
+        transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+      >
+        <MaterialIcon className='h-4 w-4' iconName='check' solid />
+      </motion.span>
     </button>
   );
 }

@@ -5,7 +5,7 @@ import { useCollection } from '@lib/hooks/useCollection';
 import { useDocument } from '@lib/hooks/useDocument';
 import { tweetsCollection } from '@lib/firebase/collections';
 import { mergeData } from '@lib/merge';
-import { UserLayout, ProtectedLayout } from '@components/layout/common-layout';
+import { UserLayout } from '@components/layout/common-layout';
 import { MainLayout } from '@components/layout/main-layout';
 import { UserDataLayout } from '@components/layout/user-data-layout';
 import { UserHomeLayout } from '@components/layout/user-home-layout';
@@ -28,22 +28,29 @@ export default function UserTweets(): JSX.Element {
     }
   );
 
+  /* Au prerender, l'utilisateur n'est pas encore connu : une requête avec
+     `undefined` fait échouer le build. On ne la construit qu'une fois l'id
+     disponible. */
   const { data: ownerTweets, loading: ownerLoading } = useCollection(
-    query(
-      tweetsCollection,
-      where('createdBy', '==', id),
-      where('parent', '==', null)
-    ),
-    { includeUser: true, allowNull: true }
+    id
+      ? query(
+          tweetsCollection,
+          where('createdBy', '==', id),
+          where('parent', '==', null)
+        )
+      : (null as never),
+    { includeUser: true, allowNull: true, disabled: !id }
   );
 
   const { data: peopleTweets, loading: peopleLoading } = useCollection(
-    query(
-      tweetsCollection,
-      where('createdBy', '!=', id),
-      where('userRetweets', 'array-contains', id)
-    ),
-    { includeUser: true, allowNull: true }
+    id
+      ? query(
+          tweetsCollection,
+          where('createdBy', '!=', id),
+          where('userRetweets', 'array-contains', id)
+        )
+      : (null as never),
+    { includeUser: true, allowNull: true, disabled: !id }
   );
 
   const mergedTweets = mergeData(true, ownerTweets, peopleTweets);
@@ -57,7 +64,7 @@ export default function UserTweets(): JSX.Element {
           remplacer par un chargement ferait sauter la page. */}
       {!mergedTweets ? (
         ownerLoading || peopleLoading ? (
-          <Loading className='mt-5' />
+          <Loading className='mt-4' />
         ) : (
           <StatsEmpty
             title={`@${username as string} n’a encore rien publié`}
@@ -79,13 +86,11 @@ export default function UserTweets(): JSX.Element {
 }
 
 UserTweets.getLayout = (page: ReactElement): ReactNode => (
-  <ProtectedLayout>
-    <MainLayout>
-      <UserLayout>
-        <UserDataLayout>
-          <UserHomeLayout>{page}</UserHomeLayout>
-        </UserDataLayout>
-      </UserLayout>
-    </MainLayout>
-  </ProtectedLayout>
+  <MainLayout>
+    <UserLayout>
+      <UserDataLayout>
+        <UserHomeLayout>{page}</UserHomeLayout>
+      </UserDataLayout>
+    </UserLayout>
+  </MainLayout>
 );

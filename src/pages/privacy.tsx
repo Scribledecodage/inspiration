@@ -1,4 +1,4 @@
-import { useRouter } from 'next/router';
+﻿import { useRouter } from 'next/router';
 import { ContactLink } from '@components/common/contact-link';
 import { SEO } from '@components/common/seo';
 import { MainContainer } from '@components/home/main-container';
@@ -12,8 +12,8 @@ export default function PrivacyPage(): JSX.Element {
   return (
     <MainContainer>
       <SEO
-        title='Politique de confidentialité / Netblog'
-        description='Quelles données Inspiration collecte, pourquoi, où elles sont hébergées et comment exercer vos droits.'
+        title='Politique de confidentialité / My Espace'
+        description='Quelles données My Espace collecte, pourquoi, où elles sont hébergées et comment exercer vos droits.'
       />
       <MainHeader
         useActionButton
@@ -37,7 +37,7 @@ export default function PrivacyPage(): JSX.Element {
 
         <p className='text-light-secondary dark:text-dark-secondary'>
           Cette politique explique quelles données sont collectées lorsque vous
-          utilisez Inspiration, dans quel but elles le sont, où elles sont
+          utilisez My Espace, dans quel but elles le sont, où elles sont
           hébergées et comment vous pouvez exercer vos droits.
         </p>
 
@@ -48,9 +48,9 @@ export default function PrivacyPage(): JSX.Element {
           <p className='text-light-secondary dark:text-dark-secondary'>
             Le responsable du traitement des données décrites ci-dessous est{' '}
             <strong className='text-light-primary dark:text-dark-primary'>
-              Inspiration Inc
+              My Espace Inc
             </strong>
-            , éditeur du réseau social Inspiration
+            , éditeur du réseau social My Espace
             (https://inspiration-reseau-social.vercel.app).
           </p>
           <p className='text-light-secondary dark:text-dark-secondary'>
@@ -319,7 +319,7 @@ export default function PrivacyPage(): JSX.Element {
             9. Mineurs
           </h2>
           <p className='text-light-secondary dark:text-dark-secondary'>
-            Inspiration n’est pas destiné aux enfants de moins de 15 ans. Si
+            My Espace n’est pas destiné aux enfants de moins de 15 ans. Si
             vous avez moins de 15 ans, l’accord d’une personne titulaire de
             l’autorité parentale est nécessaire. Si nous apprenons qu’un compte
             a été créé par un enfant sans cet accord, nous procéderons à sa

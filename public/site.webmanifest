@@ -1,7 +1,7 @@
-{
-  "name": "Inspiration 2.8",
-  "short_name": "Inspiration 2.8",
-  "description": "Un réseau social pensé pour rapprocher les gens.",
+﻿{
+  "name": "My Espace",
+  "short_name": "My Espace",
+  "description": "Partagez vos idées, échangez autour de vos centres d’intérêt et rapprochez-vous des autres.",
   "display": "standalone",
   "start_url": "/",
   "theme_color": "#ffffff",
@@ -24,7 +24,7 @@
   ],
   "shortcuts": [
     {
-      "name": "Nouveau tweet",
+      "name": "Nouvelle publication",
       "short_name": "Publier",
       "description": "Créer une nouvelle publication",
       "url": "/home",

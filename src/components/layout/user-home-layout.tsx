@@ -1,4 +1,4 @@
-import { useRouter } from 'next/router';
+﻿import { useRouter } from 'next/router';
 import { motion } from 'framer-motion';
 import { useAuth } from '@lib/context/auth-context';
 import { useUser } from '@lib/context/user-context';
@@ -15,7 +15,6 @@ import { FollowButton } from '@components/ui/follow-button';
 import { variants } from '@components/user/user-header';
 import { UserEditProfile } from '@components/user/user-edit-profile';
 import { UserShare } from '@components/user/user-share';
-import { getAvatarSrc, getBannerSrc } from '@lib/media';
 import type { LayoutProps } from './common-layout';
 
 export function UserHomeLayout({ children }: LayoutProps): JSX.Element {
@@ -27,14 +26,16 @@ export function UserHomeLayout({ children }: LayoutProps): JSX.Element {
   const { id } = router.query;
 
   const coverData = {
-    src: getBannerSrc(userData?.coverPhotoURL),
-    alt: userData?.name ?? 'Bannière Inspiration'
+    src: userData?.coverPhotoURL ?? '',
+    alt: userData?.name ?? 'Bannière My Espace'
   };
 
   const profileData = userData
     ? {
-        src: getAvatarSrc(userData.photoURL, userData.gender),
+        src: userData.photoURL ?? '',
         alt: userData.name,
+        id: userData.id,
+        username: userData.username,
         gender: userData.gender,
         avatarShape: userData.avatarShape,
         avatarFrame: userData.avatarFrame
@@ -49,7 +50,7 @@ export function UserHomeLayout({ children }: LayoutProps): JSX.Element {
     <>
       {userData && (
         <SEO
-          title={`${`${userData.name} (@${userData.username})`} / Netblog`}
+          title={`${`${userData.name} (@${userData.username})`} / My Espace`}
         />
       )}
       <motion.section {...variants} exit={undefined}>

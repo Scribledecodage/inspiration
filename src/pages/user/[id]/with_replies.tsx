@@ -4,7 +4,7 @@ import { useCollection } from '@lib/hooks/useCollection';
 import { useDocument } from '@lib/hooks/useDocument';
 import { tweetsCollection } from '@lib/firebase/collections';
 import { useUser } from '@lib/context/user-context';
-import { UserLayout, ProtectedLayout } from '@components/layout/common-layout';
+import { UserLayout } from '@components/layout/common-layout';
 import { MainLayout } from '@components/layout/main-layout';
 import { SEO } from '@components/common/seo';
 import { UserDataLayout } from '@components/layout/user-data-layout';
@@ -30,12 +30,14 @@ export default function UserWithReplies(): JSX.Element {
   );
 
   const { data, loading } = useCollection(
-    query(
-      tweetsCollection,
-      where('createdBy', '==', id),
-      orderBy('createdAt', 'desc')
-    ),
-    { includeUser: true, allowNull: true }
+    id
+      ? query(
+          tweetsCollection,
+          where('createdBy', '==', id),
+          orderBy('createdAt', 'desc')
+        )
+      : (null as never),
+    { includeUser: true, allowNull: true, disabled: !id }
   );
 
   return (
@@ -43,11 +45,11 @@ export default function UserWithReplies(): JSX.Element {
       <SEO
         title={`Publications et réponses de ${name as string} (@${
           username as string
-        }) / Netblog`}
+        }) / My Space`}
       />
       {!data ? (
         loading ? (
-          <Loading className='mt-5' />
+          <Loading className='mt-4' />
         ) : (
           <StatsEmpty
             title={`@${username as string} n’a encore rien publié`}
@@ -67,13 +69,11 @@ export default function UserWithReplies(): JSX.Element {
 }
 
 UserWithReplies.getLayout = (page: ReactElement): ReactNode => (
-  <ProtectedLayout>
-    <MainLayout>
-      <UserLayout>
-        <UserDataLayout>
-          <UserHomeLayout>{page}</UserHomeLayout>
-        </UserDataLayout>
-      </UserLayout>
-    </MainLayout>
-  </ProtectedLayout>
+  <MainLayout>
+    <UserLayout>
+      <UserDataLayout>
+        <UserHomeLayout>{page}</UserHomeLayout>
+      </UserDataLayout>
+    </UserLayout>
+  </MainLayout>
 );

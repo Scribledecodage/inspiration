@@ -4,6 +4,7 @@ import { useAuth } from '@lib/context/auth-context';
 import { MainLayout } from '@components/layout/main-layout';
 import { HomeLayout } from '@components/layout/common-layout';
 import { SiteLogo } from '@components/common/site-logo';
+import { BrandName } from '@components/common/brand-name';
 import { LoginFooter } from '@components/login/login-footer';
 import { MaterialIcon } from '@components/ui/material-icon';
 import { Button } from '@components/ui/button';
@@ -27,7 +28,7 @@ export function LegalLayout({ children }: LegalLayoutProps): JSX.Element {
 
   return (
     <div className='flex min-h-[100dvh] flex-col justify-between bg-main-background text-light-primary dark:text-dark-primary'>
-      <header className='glass-header sticky top-0 z-30 flex items-center justify-between border-b border-light-border/60 px-4 py-3.5 dark:border-dark-border/60 sm:px-8'>
+      <header className='glass-header sticky top-0 z-30 flex items-center justify-between border-b border-light-border px-4 py-3.5 dark:border-dark-border sm:px-8'>
         <div className='flex items-center gap-4'>
           <Button
             className='dark-bg-tab p-2 hover:bg-light-primary/10 active:bg-light-primary/20 dark:hover:bg-dark-primary/10 dark:active:bg-dark-primary/20'
@@ -39,9 +40,7 @@ export function LegalLayout({ children }: LegalLayoutProps): JSX.Element {
           <Link href='/'>
             <a className='flex items-center gap-3'>
               <SiteLogo size={28} />
-              <span className='font-title text-xl font-bold tracking-tight'>
-                Inspiration
-              </span>
+              <BrandName className='font-title text-xl font-bold tracking-tight' />
             </a>
           </Link>
         </div>

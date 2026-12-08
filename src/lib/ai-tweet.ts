@@ -1,4 +1,4 @@
-import {
+﻿import {
   addDoc,
   doc,
   getDoc,
@@ -122,7 +122,7 @@ export async function ensureAiAccount(): Promise<void> {
 
   await setDoc(reference, {
     id: AI_USER_ID,
-    bio: 'L’assistant d’Inspiration. Mentionnez-moi avec @ia.',
+    bio: 'L’assistant de My Espace. Mentionnez-moi avec @ia.',
     name: AI_NAME,
     theme: null,
     accent: null,

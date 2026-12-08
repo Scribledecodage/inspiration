@@ -66,3 +66,6 @@ scripts/firebase-config.json
 
 # Journal du serveur de developpement
 desktop/vite-dev.log
+
+# Journal du build de verification
+build-check.log

@@ -4,18 +4,19 @@ import { Modal } from '@components/modal/modal';
 import { EmailAuthModal } from '@components/modal/email-auth-modal';
 import { NextImage } from '@components/ui/next-image';
 import { SiteLogo } from '@components/common/site-logo';
+import { BrandName } from '@components/common/brand-name';
 import { Button } from '@components/ui/button';
 import { useDragControls } from 'framer-motion';
 import type { Variants } from 'framer-motion';
 
 const sheetAnimation: Variants = {
-  initial: { opacity: 0, y: '100%' },
+  initial: { y: '100%' },
   animate: {
     opacity: 1,
     y: 0,
     transition: { type: 'spring', damping: 30, stiffness: 300 }
   },
-  exit: { opacity: 0, y: '100%', transition: { duration: 0.2 } }
+  exit: { y: '100%', transition: { duration: 0.2 } }
 };
 
 export function LoginMain(): JSX.Element {
@@ -51,9 +52,7 @@ export function LoginMain(): JSX.Element {
       <section className='mx-auto flex w-full max-w-xl flex-col justify-center px-5 py-8 sm:px-10 lg:max-w-none lg:px-12 lg:py-4 xl:px-20'>
         <div className='mb-7 flex items-center gap-3 lg:mb-6 xl:mb-8'>
           <SiteLogo size={48} />
-          <span className='font-brand text-[1.8rem] font-semibold tracking-[-0.05em] text-[#202124]'>
-            Inspiration
-          </span>
+          <BrandName className='font-brand text-[1.8rem] font-semibold tracking-[-0.05em] text-[#202124]' />
         </div>
 
         <div className='max-w-lg'>
@@ -65,7 +64,7 @@ export function LoginMain(): JSX.Element {
             des personnes qui comptent.
           </p>
           <h2 className='mt-6 text-lg font-medium tracking-tight text-[#1877b9] sm:mt-7 sm:text-xl lg:mt-5'>
-            Rejoignez Inspiration aujourd’hui.
+            Rejoignez My Espace aujourd’hui.
           </h2>
 
           <div className='[&_button]:min-h-11 mt-4 flex flex-col gap-2.5 lg:mt-3 lg:gap-2 [&_button]:py-2.5'>
@@ -142,7 +141,6 @@ export function LoginMain(): JSX.Element {
         {emailModal && (
           <EmailAuthModal
             mode={emailModal}
-            dragControls={dragControls}
             sheetExpanded={sheetExpanded}
             loading={loading}
             error={error}

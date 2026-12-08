@@ -3,7 +3,7 @@ import { query, where, orderBy } from 'firebase/firestore';
 import { useCollection } from '@lib/hooks/useCollection';
 import { tweetsCollection } from '@lib/firebase/collections';
 import { useUser } from '@lib/context/user-context';
-import { UserLayout, ProtectedLayout } from '@components/layout/common-layout';
+import { UserLayout } from '@components/layout/common-layout';
 import { MainLayout } from '@components/layout/main-layout';
 import { SEO } from '@components/common/seo';
 import { UserDataLayout } from '@components/layout/user-data-layout';
@@ -19,12 +19,14 @@ export default function UserLikes(): JSX.Element {
   const { id, name, username } = user ?? {};
 
   const { data, loading } = useCollection(
-    query(
-      tweetsCollection,
-      where('userLikes', 'array-contains', id),
-      orderBy('createdAt', 'desc')
-    ),
-    { includeUser: true, allowNull: true }
+    id
+      ? query(
+          tweetsCollection,
+          where('userLikes', 'array-contains', id),
+          orderBy('createdAt', 'desc')
+        )
+      : (null as never),
+    { includeUser: true, allowNull: true, disabled: !id }
   );
 
   return (
@@ -32,11 +34,11 @@ export default function UserLikes(): JSX.Element {
       <SEO
         title={`Publications aimées par ${name as string} (@${
           username as string
-        }) / Netblog`}
+        }) / My Space`}
       />
       {!data ? (
         loading ? (
-          <Loading className='mt-5' />
+          <Loading className='mt-4' />
         ) : (
           <StatsEmpty
             title={`@${username as string} n’a aimé aucune publication`}
@@ -55,13 +57,11 @@ export default function UserLikes(): JSX.Element {
 }
 
 UserLikes.getLayout = (page: ReactElement): ReactNode => (
-  <ProtectedLayout>
-    <MainLayout>
-      <UserLayout>
-        <UserDataLayout>
-          <UserHomeLayout>{page}</UserHomeLayout>
-        </UserDataLayout>
-      </UserLayout>
-    </MainLayout>
-  </ProtectedLayout>
+  <MainLayout>
+    <UserLayout>
+      <UserDataLayout>
+        <UserHomeLayout>{page}</UserHomeLayout>
+      </UserDataLayout>
+    </UserLayout>
+  </MainLayout>
 );

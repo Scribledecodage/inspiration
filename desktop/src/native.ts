@@ -13,7 +13,7 @@ import {
 } from '@tauri-apps/plugin-notification';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { db } from '@lib/firebase/app';
-import { startUpdateWatcher, checkForUpdates } from './updater';
+import { startUpdateWatcher } from './updater';
 
 /**
  * Le pont natif.
@@ -29,14 +29,9 @@ import { startUpdateWatcher, checkForUpdates } from './updater';
 export function useNativeBridge(): void {
   const lastSeen = useRef<string | null>(null);
 
-  /* Mises à jour automatiques. */
-  useEffect(() => {
-    const stop = startUpdateWatcher();
-
-    void checkForUpdates();
-
-    return stop;
-  }, []);
+  /* Mises à jour automatiques. La première vérification est différée par
+     `startUpdateWatcher` : elle ne ralentit pas l'ouverture. */
+  useEffect(() => startUpdateWatcher(), []);
 
   /* Notifications Windows pour les nouvelles publications. */
   useEffect(() => {
@@ -70,7 +65,7 @@ export function useNativeBridge(): void {
             sendNotification({
               title: 'Nouvelle publication',
               body: (
-                data.text ?? 'Une publication vient d’être publiée.'
+                data.text ?? "Une publication vient d'être publiée."
               ).slice(0, 140)
             });
           })();

@@ -10,7 +10,7 @@ type UserNavProps = {
 const allNavs = [
   [
     { name: 'Publications', path: '' },
-    { name: 'Publications et réponses', path: 'with_replies' },
+    { name: 'Réponses', path: 'with_replies' },
     { name: 'Médias', path: 'media' },
     { name: 'J’aime', path: 'likes' }
   ],
@@ -26,7 +26,7 @@ export function UserNav({ follow }: UserNavProps): JSX.Element {
   return (
     <motion.nav
       className={cn(
-        `hover-animation flex justify-between overflow-y-auto
+        `hover-animation flex justify-between overflow-hidden
          border-b border-light-border dark:border-dark-border`,
         follow && 'mt-1 mb-0.5'
       )}

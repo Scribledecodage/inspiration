@@ -1,4 +1,4 @@
-import { useRouter } from 'next/router';
+﻿import { useRouter } from 'next/router';
 import { ContactLink } from '@components/common/contact-link';
 import { SEO } from '@components/common/seo';
 import { MainContainer } from '@components/home/main-container';
@@ -12,8 +12,8 @@ export default function TermsPage(): JSX.Element {
   return (
     <MainContainer>
       <SEO
-        title='Conditions d’utilisation / Netblog'
-        description='Conditions générales d’utilisation d’Inspiration, réseau social édité par Inspiration Inc.'
+        title='Conditions d’utilisation / My Espace'
+        description='Conditions générales d’utilisation de My Espace, réseau social édité par My Espace Inc.'
       />
       <MainHeader
         useActionButton
@@ -36,7 +36,7 @@ export default function TermsPage(): JSX.Element {
         </header>
 
         <p className='text-light-secondary dark:text-dark-secondary'>
-          Les présentes conditions encadrent l’accès à Inspiration,
+          Les présentes conditions encadrent l’accès à My Espace,
           l’utilisation de votre compte et les contenus publiés sur la
           plateforme. Elles indiquent également qui édite le service et quels
           prestataires techniques sont utilisés pour le faire fonctionner.
@@ -47,10 +47,10 @@ export default function TermsPage(): JSX.Element {
             1. Éditeur du service
           </h2>
           <p className='text-light-secondary dark:text-dark-secondary'>
-            Le réseau social Inspiration (ci-après « la Plateforme ») est édité,
+            Le réseau social My Espace (ci-après « la Plateforme ») est édité,
             développé et exploité par{' '}
             <strong className='text-light-primary dark:text-dark-primary'>
-              Inspiration Inc
+              My Espace Inc
             </strong>{' '}
             (ci-après « nous » ou « l’Éditeur »). Le service est accessible à
             l’adresse suivante :
@@ -70,7 +70,7 @@ export default function TermsPage(): JSX.Element {
             </li>
           </ul>
           <p className='text-light-secondary dark:text-dark-secondary'>
-            Inspiration est un service indépendant. Il n’est ni affilié, ni
+            My Espace est un service indépendant. Il n’est ni affilié, ni
             associé, ni approuvé par X Corp. (anciennement Twitter), Google,
             Meta ou l’une de leurs filiales. Les noms et marques cités
             appartiennent à leurs propriétaires respectifs.
@@ -82,7 +82,7 @@ export default function TermsPage(): JSX.Element {
             2. Acceptation des conditions
           </h2>
           <p className='text-light-secondary dark:text-dark-secondary'>
-            En créant un compte ou en utilisant Inspiration, vous acceptez les
+            En créant un compte ou en utilisant My Espace, vous acceptez les
             présentes Conditions d’utilisation ainsi que notre Politique de
             confidentialité et notre Politique relative aux cookies. Si vous
             n’acceptez pas ces conditions, nous vous invitons à ne pas utiliser
@@ -129,7 +129,7 @@ export default function TermsPage(): JSX.Element {
           </h2>
           <p className='text-light-secondary dark:text-dark-secondary'>
             Vous conservez l’ensemble de vos droits sur les textes, images,
-            GIFs, vidéos et autres créations que vous publiez sur Inspiration.
+            GIFs, vidéos et autres créations que vous publiez sur My Espace.
             Pour permettre au service de fonctionner, vous nous accordez une
             licence mondiale, non exclusive et gratuite, limitée à
             l’hébergement, à l’affichage et à la distribution de vos contenus
@@ -179,7 +179,7 @@ export default function TermsPage(): JSX.Element {
           <ul className='list-disc space-y-2 pl-5 text-light-secondary dark:text-dark-secondary'>
             <li>usurper l’identité d’une personne ou d’une organisation ;</li>
             <li>
-              se faire passer pour Inspiration Inc ou pour un membre de son
+              se faire passer pour My Espace Inc ou pour un membre de son
               équipe ;
             </li>
             <li>
@@ -202,9 +202,9 @@ export default function TermsPage(): JSX.Element {
             6. Propriété intellectuelle
           </h2>
           <p className='text-light-secondary dark:text-dark-secondary'>
-            Le nom Inspiration, l’interface, le code source, les éléments
+            Le nom My Espace, l’interface, le code source, les éléments
             graphiques et les contenus créés par l’Éditeur sont la propriété
-            d’Inspiration Inc ou sont utilisés avec l’autorisation de leurs
+            de My Espace Inc ou sont utilisés avec l’autorisation de leurs
             titulaires. Aucune disposition des présentes conditions ne vous
             transfère ces droits. Les bibliothèques logicielles et les polices
             utilisées restent soumises à leurs licences respectives.
@@ -229,7 +229,7 @@ export default function TermsPage(): JSX.Element {
             8. Disponibilité et responsabilité
           </h2>
           <p className='text-light-secondary dark:text-dark-secondary'>
-            Inspiration est un service fourni « en l’état ». Il repose sur des
+            My Espace est un service fourni « en l’état ». Il repose sur des
             prestataires techniques tiers (Vercel pour l’hébergement, Google
             Firebase pour l’authentification et la base de données, Backblaze
             pour le stockage des images, GIPHY pour les GIFs). Une interruption
@@ -252,7 +252,7 @@ export default function TermsPage(): JSX.Element {
             Nous pouvons mettre à jour ces conditions pour tenir compte des
             évolutions légales, techniques ou fonctionnelles du service. La date
             de dernière mise à jour est indiquée en haut de cette page. En
-            continuant d’utiliser Inspiration après une modification, vous
+            continuant d’utiliser My Espace après une modification, vous
             acceptez la nouvelle version des conditions.
           </p>
         </section>
@@ -263,7 +263,7 @@ export default function TermsPage(): JSX.Element {
           </h2>
           <p className='text-light-secondary dark:text-dark-secondary'>
             Les présentes conditions sont régies par le droit applicable au lieu
-            d’établissement d’Inspiration Inc. En cas de difficulté, nous vous
+            d’établissement de My Espace Inc. En cas de difficulté, nous vous
             invitons à nous contacter d’abord : nous ferons notre possible pour
             trouver une solution amiable.
           </p>

@@ -14,9 +14,16 @@ export type User = {
   name: string;
   theme: Theme | null;
   accent: Accent | null;
+  /** Couleur personnalisée (hex) quand accent vaut « custom ». */
+  customAccent?: string | null;
+  /** Les réglages d'apparence suivent-ils le compte sur tous les appareils ? */
+  themeSync?: boolean | null;
   website: string | null;
   phoneNumber: string | null;
   location: string | null;
+  /** Position partagée pour la carte Explorer (facultative). */
+  latitude?: number | null;
+  longitude?: number | null;
   birthDate?: string | null;
   username: string;
   photoURL: string;
@@ -25,6 +32,8 @@ export type User = {
   followers: string[];
   createdAt: Timestamp;
   updatedAt: Timestamp | null;
+  /** Millisecondes epoch du dernier heartbeat de présence. */
+  lastActiveAt?: number;
   totalTweets: number;
   totalPhotos: number;
   pinnedTweet: string | null;

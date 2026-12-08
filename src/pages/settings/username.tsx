@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '@lib/context/auth-context';
@@ -108,7 +108,7 @@ export default function SettingsUsernamePage(): JSX.Element {
   return (
     <SettingsShell
       description='Modifiez le nom unique qui permet de vous mentionner et de trouver votre profil.'
-      seoTitle='Renommer / Réglages / Netblog'
+      seoTitle='Renommer / Réglage / My Espace'
       title='Renommer'
     >
       <SettingsCard

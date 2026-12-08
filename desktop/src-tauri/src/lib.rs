@@ -1,4 +1,4 @@
-//! Inspiration — application de bureau.
+//! Netblog — application de bureau.
 //!
 //! Le moteur est en Rust : pas de Chromium embarqué, pas de Node. L'interface
 //! est dessinée par le WebView2 déjà installé sur Windows. Au repos, l'app
@@ -144,117 +144,6 @@ fn bring_to_front(window: &tauri::WebviewWindow) {
     let _ = window.set_always_on_top(false);
 }
 
-/// Le flou du fond de la fenêtre, comme celui de la barre des tâches.
-#[cfg(target_os = "windows")]
-mod backdrop {
-    use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryA};
-
-    /// `WCA_ACCENT_POLICY` : l'attribut qui décrit le fond de la fenêtre.
-    const WCA_ACCENT_POLICY: i32 = 19;
-
-    /// Le fond est laissé tel quel.
-    const ACCENT_ENABLE_DISABLE: u32 = 0;
-    /// Le fond est flouté (acrylique de Windows 11).
-    const ACCENT_ENABLE_ACRYLIC_BLURBEHIND: u32 = 4;
-
-    #[repr(C)]
-    struct AccentPolicy {
-        accent_state: u32,
-        accent_flags: u32,
-        gradient_color: u32,
-        animation_id: u32,
-    }
-
-    type SetWindowCompositionAttributeFn =
-        unsafe extern "system" fn(*mut std::ffi::c_void, i32, *mut std::ffi::c_void) -> i32;
-
-    /// Applique (ou retire) le flou du fond.
-    ///
-    /// `color` est la couleur de fond de l'application, au format « R G B » :
-    /// elle teinte le flou, comme la barre des tâches de Windows. Sans
-    /// teinte, la fenêtre vire au gris.
-    pub fn apply(hwnd: *mut std::ffi::c_void, enabled: bool, color: (u8, u8, u8)) {
-        /* La teinte est donnée dans l'ordre « B G R », avec l'opacité. */
-        let gradient_color = (0xFFu32 << 24)
-            | ((color.2 as u32) << 16)
-            | ((color.1 as u32) << 8)
-            | (color.0 as u32);
-
-        let mut policy = AccentPolicy {
-            accent_state: if enabled {
-                ACCENT_ENABLE_ACRYLIC_BLURBEHIND
-            } else {
-                ACCENT_ENABLE_DISABLE
-            },
-            accent_flags: 0,
-            gradient_color,
-            animation_id: 0,
-        };
-
-        // SAFETY : la fonction de Windows est chargée dynamiquement (elle
-        // n'est pas dans la bibliothèque d'import) ; le pointeur transmis
-        // est celui de `policy`, qui vit pendant tout l'appel.
-        unsafe {
-            let module = LoadLibraryA(b"user32.dll\0".as_ptr());
-
-            if module.is_null() {
-                return;
-            }
-
-            let Some(address) = GetProcAddress(
-                module,
-                b"SetWindowCompositionAttribute\0".as_ptr(),
-            ) else {
-                return;
-            };
-
-            let function: SetWindowCompositionAttributeFn = std::mem::transmute(address);
-
-            function(
-                hwnd,
-                WCA_ACCENT_POLICY,
-                &mut policy as *mut AccentPolicy as *mut std::ffi::c_void,
-            );
-        }
-    }
-}
-
-/// Rend le fond de la fenêtre transparent et flouté (comme sous Windows).
-///
-/// L'option n'existe que dans l'application de bureau, sous Windows : la
-/// transparence elle-même vient de la feuille de style, le flou de Windows.
-#[tauri::command]
-fn set_window_transparency(
-    window: tauri::WebviewWindow,
-    enabled: bool,
-    color: Option<String>
-) {
-    #[cfg(target_os = "windows")]
-    {
-        /* La couleur est donnée en « R G B » ; une valeur absente ou
-           illisible ne change rien à la teinte. */
-        let tint = color
-            .as_deref()
-            .and_then(|value| {
-                let mut parts = value.split_whitespace().filter_map(|part| {
-                    part.parse::<u8>().ok()
-                });
-
-                Some((parts.next()?, parts.next()?, parts.next()?))
-            })
-            .unwrap_or((255, 255, 255));
-
-        if let Ok(handle) = window.hwnd() {
-            backdrop::apply(handle.0, enabled, tint);
-        }
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = (window, enabled, color);
-    }
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let mut builder = tauri::Builder::default();
@@ -271,8 +160,6 @@ pub fn run() {
     }
 
     builder
-        // La commande native qui rend le fond de la fenêtre flouté.
-        .invoke_handler(tauri::generate_handler![set_window_transparency])
         // Mémorise la taille et la position de la fenêtre entre deux
         // ouvertures (et le plein écran).
         //
@@ -316,11 +203,29 @@ pub fn run() {
                 constrain_to_work_area!(&window);
                 // L'application doit s'ouvrir devant les autres fenêtres.
                 bring_to_front(&window);
+
+                // Le greffon de mémorisation restaure la taille après le
+                // `setup` : on remet la fenêtre au propre une fois la
+                // restauration terminée, sinon elle peut dépasser l'écran
+                // (et les boutons Réduire / Agrandir / Fermer sortent de
+                // l'écran).
+                let handle = app.handle().clone();
+
+                std::thread::spawn(move || {
+                    for delay in [250_u64, 900] {
+                        std::thread::sleep(std::time::Duration::from_millis(delay));
+
+                        if let Some(window) = handle.get_webview_window("main") {
+                            ensure_sane_size!(&window);
+                            constrain_to_work_area!(&window);
+                        }
+                    }
+                });
             }
 
             // Icône dans la zone de notification : l'application reste
             // accessible même quand la fenêtre est fermée.
-            let open = MenuItem::with_id(app, "open", "Ouvrir Inspiration", true, None::<&str>)?;
+            let open = MenuItem::with_id(app, "open", "Ouvrir My Space", true, None::<&str>)?;
             let update = MenuItem::with_id(app, "update", "Rechercher des mises à jour", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
 
@@ -328,7 +233,7 @@ pub fn run() {
 
             let _tray = TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("Inspiration")
+                .tooltip("My Space")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id().as_ref() {
@@ -345,7 +250,13 @@ pub fn run() {
                             let _ = window.emit_to("main", "menu://update", ());
                         }
                     }
-                    "quit" => app.exit(0),
+                    "quit" => {
+                        // L'interface installe une éventuelle mise à jour
+                        // en attente, puis ferme l'application.
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.emit_to("main", "menu://quit", ());
+                        }
+                    }
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, event| {
@@ -373,11 +284,13 @@ pub fn run() {
                se fait au démarrage (voir `setup`). */
 
             // La croix ferme la fenêtre sans quitter l'application (qui
-            // reste dans la zone de notification).
+            // reste dans la zone de notification). L'interface est avertie :
+            // si une mise à jour a été refusée, elle l'installe maintenant.
             if let WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == "main" {
                     api.prevent_close();
                     let _ = window.hide();
+                    let _ = window.emit_to("main", "window://close", ());
                 }
             }
         })

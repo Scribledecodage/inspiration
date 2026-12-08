@@ -1,4 +1,4 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
+﻿import type { NextApiRequest, NextApiResponse } from 'next';
 
 /**
  * Téléchargement de l'application de bureau.
@@ -6,7 +6,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
  * Le fichier est hébergé sur GitHub (c'est là que l'application cherche
  * aussi ses mises à jour), mais il est servi par le site : la personne
  * clique sur le lien et le fichier arrive dans ses téléchargements, sans
- * qu'aucune page ne s'ouvre et sans quitter Inspiration.
+ * qu'aucune page ne s'ouvre et sans quitter My Espace.
  *
  * Deux modes :
  *   - `/api/download/desktop`          : le fichier lui-même ;

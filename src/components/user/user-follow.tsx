@@ -1,4 +1,4 @@
-import { query, where } from 'firebase/firestore';
+﻿import { query, where } from 'firebase/firestore';
 import { useUser } from '@lib/context/user-context';
 import { useCollection } from '@lib/hooks/useCollection';
 import { usersCollection } from '@lib/firebase/collections';
@@ -15,15 +15,17 @@ export function UserFollow({ type }: UserFollowProps): JSX.Element {
   const { name, username } = user as User;
 
   const { data, loading } = useCollection(
-    query(
-      usersCollection,
-      where(
-        type === 'following' ? 'followers' : 'following',
-        'array-contains',
-        user?.id
-      )
-    ),
-    { allowNull: true }
+    user?.id
+      ? query(
+          usersCollection,
+          where(
+            type === 'following' ? 'followers' : 'following',
+            'array-contains',
+            user.id
+          )
+        )
+      : (null as never),
+    { allowNull: true, disabled: !user?.id }
   );
 
   return (
@@ -31,7 +33,7 @@ export function UserFollow({ type }: UserFollowProps): JSX.Element {
       <SEO
         title={`${
           type === 'following' ? 'Abonnements de' : 'Abonnés de'
-        } ${name} (@${username}) / Netblog`}
+        } ${name} (@${username}) / My Espace`}
       />
       <UserCards follow data={data} type={type} loading={loading} />
     </>

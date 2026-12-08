@@ -1,12 +1,12 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Button } from '@components/ui/button';
 import { MaterialIcon } from '@components/ui/material-icon';
-import type { DragControls } from 'framer-motion';
 
 type EmailAuthModalProps = {
   mode: 'signIn' | 'signUp';
-  dragControls: DragControls;
-  sheetExpanded: boolean;
+  /** Affiche les onglets Inscription / Connexion en haut et permet d'en changer. */
+  onModeChange?: (mode: 'signIn' | 'signUp') => void;
+  sheetExpanded?: boolean;
   loading: boolean;
   error: Error | null;
   closeModal: () => void;
@@ -22,7 +22,7 @@ type EmailAuthModalProps = {
 
 export function EmailAuthModal({
   mode,
-  dragControls,
+  onModeChange,
   sheetExpanded,
   loading,
   error,
@@ -103,14 +103,32 @@ export function EmailAuthModal({
           : 'max-h-[100dvh] rounded-t-3xl pt-3'
       } sm:h-auto sm:max-h-[90vh] sm:rounded-lg sm:p-8`}
     >
-      <button
-        aria-label='Faire glisser pour agrandir ou fermer le formulaire'
-        className='mb-3 flex w-full touch-none justify-center py-1 sm:hidden'
-        onPointerDown={(event) => dragControls.start(event.nativeEvent)}
-        type='button'
-      >
-        <span className='h-1 w-8 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-      </button>
+      {onModeChange && (
+        <div className='mb-5 grid grid-cols-2 gap-1 rounded-full bg-light-search-background p-1 dark:bg-dark-search-background'>
+          <button
+            className={`rounded-full py-2 text-sm font-bold transition-colors ${
+              isSignUp
+                ? 'bg-main-background text-light-primary shadow-sm dark:text-dark-primary'
+                : 'text-light-secondary dark:text-dark-secondary'
+            }`}
+            onClick={(): void => onModeChange('signUp')}
+            type='button'
+          >
+            Inscription
+          </button>
+          <button
+            className={`rounded-full py-2 text-sm font-bold transition-colors ${
+              !isSignUp
+                ? 'bg-main-background text-light-primary shadow-sm dark:text-dark-primary'
+                : 'text-light-secondary dark:text-dark-secondary'
+            }`}
+            onClick={(): void => onModeChange('signIn')}
+            type='button'
+          >
+            Connexion
+          </button>
+        </div>
+      )}
       <div className='mb-6 flex items-start justify-between gap-4'>
         <div>
           <h2 className='text-[1.25rem] leading-tight'>
@@ -118,8 +136,8 @@ export function EmailAuthModal({
           </h2>
           <p className='mt-2 text-sm text-light-secondary dark:text-dark-secondary'>
             {isSignUp
-              ? 'Rejoignez Inspiration avec votre adresse e-mail.'
-              : 'Retrouvez votre compte Inspiration.'}
+              ? 'Rejoignez My Espace avec votre adresse e-mail.'
+              : 'Retrouvez votre compte My Espace.'}
           </p>
         </div>
         <button
@@ -137,7 +155,7 @@ export function EmailAuthModal({
           <label className='flex flex-col gap-2 text-sm font-bold'>
             Nom
             <input
-              className='rounded-lg border border-light-line-reply bg-transparent px-4 py-3 font-normal outline-none transition focus:border-accent-blue focus:ring-2 focus:ring-accent-blue/20 dark:border-dark-line-reply'
+              className='rounded-lg border border-light-line-reply bg-transparent px-4 py-3 font-normal outline-none transition focus:border-main-accent focus:ring-2 focus:ring-main-accent/20 dark:border-dark-line-reply'
               onChange={(event) => setName(event.target.value)}
               placeholder='Votre nom'
               required
@@ -154,14 +172,14 @@ export function EmailAuthModal({
                 <label
                   className={`flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 text-xs capitalize transition sm:gap-2 sm:px-4 sm:py-2 sm:text-sm ${
                     gender === option
-                      ? 'border-accent-blue bg-accent-blue/10 text-accent-blue'
+                      ? 'border-main-accent bg-main-accent/10 text-main-accent'
                       : 'border-light-line-reply dark:border-dark-line-reply'
                   }`}
                   key={option}
                 >
                   <input
                     checked={gender === option}
-                    className='h-3.5 w-3.5 shrink-0 accent-accent-blue sm:h-4 sm:w-4'
+                    className='h-3.5 w-3.5 shrink-0 accent-main-accent sm:h-4 sm:w-4'
                     name='gender'
                     onChange={() => setGender(option)}
                     type='radio'
@@ -178,7 +196,7 @@ export function EmailAuthModal({
             Nom d’utilisateur
             <input
               autoComplete='username'
-              className='rounded-lg border border-light-line-reply bg-transparent px-4 py-3 font-normal outline-none transition focus:border-accent-blue focus:ring-2 focus:ring-accent-blue/20 dark:border-dark-line-reply'
+              className='rounded-lg border border-light-line-reply bg-transparent px-4 py-3 font-normal outline-none transition focus:border-main-accent focus:ring-2 focus:ring-main-accent/20 dark:border-dark-line-reply'
               maxLength={15}
               minLength={4}
               onChange={(event) => {
@@ -204,7 +222,7 @@ export function EmailAuthModal({
           E-mail
           <input
             autoComplete='email'
-            className='rounded-lg border border-light-line-reply bg-transparent px-4 py-3 font-normal outline-none transition focus:border-accent-blue focus:ring-2 focus:ring-accent-blue/20 dark:border-dark-line-reply'
+            className='rounded-lg border border-light-line-reply bg-transparent px-4 py-3 font-normal outline-none transition focus:border-main-accent focus:ring-2 focus:ring-main-accent/20 dark:border-dark-line-reply'
             onChange={(event) => setEmail(event.target.value)}
             placeholder='vous@exemple.com'
             required
@@ -217,7 +235,7 @@ export function EmailAuthModal({
           <div className='relative'>
             <input
               autoComplete={isSignUp ? 'new-password' : 'current-password'}
-              className='w-full rounded-lg border border-light-line-reply bg-transparent px-4 py-3 pr-12 font-normal outline-none transition focus:border-accent-blue focus:ring-2 focus:ring-accent-blue/20 dark:border-dark-line-reply'
+              className='w-full rounded-lg border border-light-line-reply bg-transparent px-4 py-3 pr-12 font-normal outline-none transition focus:border-main-accent focus:ring-2 focus:ring-main-accent/20 dark:border-dark-line-reply'
               minLength={6}
               onChange={(event) => setPassword(event.target.value)}
               placeholder='6 caractères minimum'
@@ -251,7 +269,7 @@ export function EmailAuthModal({
           </p>
         )}
         <Button
-          className='mt-2 bg-accent-blue font-bold text-white hover:brightness-90 focus-visible:!ring-accent-blue/80'
+          className='mt-2 bg-main-accent font-bold text-white hover:brightness-90 focus-visible:!ring-main-accent/80'
           loading={loading}
           type='submit'
         >

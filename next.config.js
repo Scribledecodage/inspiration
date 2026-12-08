@@ -11,7 +11,7 @@ const nextConfig = {
   webpack(config, { dev }) {
     if (dev && process.platform === 'win32') {
       const ignoredSystemFiles =
-        /(?:^|[/\\\\])(?:DumpStack\\.log\\.tmp|hiberfil\\.sys|pagefile\\.sys|swapfile\\.sys)$/i;
+        /(?:^|[/\\])(?:DumpStack\.log\.tmp|hiberfil\.sys|pagefile\.sys|swapfile\.sys)$/i;
       const currentIgnored = config.watchOptions.ignored;
 
       config.watchOptions.ignored = Array.isArray(currentIgnored)

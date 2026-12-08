@@ -1,4 +1,4 @@
-import { useRouter } from 'next/router';
+﻿import { useRouter } from 'next/router';
 import { ContactLink } from '@components/common/contact-link';
 import { SEO } from '@components/common/seo';
 import { MainContainer } from '@components/home/main-container';
@@ -12,8 +12,8 @@ export default function AccessibilityPage(): JSX.Element {
   return (
     <MainContainer>
       <SEO
-        title='Accessibilité / Netblog'
-        description='Les mesures d’accessibilité réellement en place sur Inspiration, ses limites connues et comment signaler un obstacle.'
+        title='Accessibilité / My Espace'
+        description='Les mesures d’accessibilité réellement en place sur My Espace, ses limites connues et comment signaler un obstacle.'
       />
       <MainHeader
         useActionButton
@@ -36,7 +36,7 @@ export default function AccessibilityPage(): JSX.Element {
         </header>
 
         <p className='text-light-secondary dark:text-dark-secondary'>
-          Inspiration est édité par Inspiration Inc. Nous cherchons à rendre le
+          My Espace est édité par My Espace Inc. Nous cherchons à rendre le
           service utilisable par le plus grand nombre, quels que soient
           l’appareil, la connexion et la manière de naviguer. Cette page décrit
           ce qui est réellement en place, ce qui reste imparfait et comment nous

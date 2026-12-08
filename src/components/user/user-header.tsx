@@ -8,9 +8,9 @@ import { UserName } from './user-name';
 import type { Variants } from 'framer-motion';
 
 export const variants: Variants = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1, transition: { duration: 0.4 } },
-  exit: { opacity: 0, transition: { duration: 0.2 } }
+  initial: { opacity: 1 },
+  animate: { opacity: 1 },
+  exit: { opacity: 1 }
 };
 
 export function UserHeader(): JSX.Element {

@@ -3,7 +3,6 @@ import { useRouter } from 'next/router';
 import { doc, getDoc } from 'firebase/firestore';
 import cn from 'clsx';
 import { toast } from 'react-hot-toast';
-import { useDragControls } from 'framer-motion';
 import { useAuth } from '@lib/context/auth-context';
 import { useWindow } from '@lib/context/window-context';
 import { useModal } from '@lib/hooks/useModal';
@@ -26,7 +25,6 @@ import { MaterialIcon } from '@components/ui/material-icon';
 import { CustomIcon } from '@components/ui/custom-icon';
 import type { Variants, PanInfo } from 'framer-motion';
 import type { Tweet } from '@lib/types/tweet';
-import type { User } from '@lib/types/user';
 
 /** Animation conservée pour le menu de partage du profil. */
 export const variants: Variants = {
@@ -40,13 +38,13 @@ export const variants: Variants = {
 };
 
 const sheetAnimation: Variants = {
-  initial: { opacity: 0, y: '100%' },
+  initial: { y: '100%' },
   animate: {
     opacity: 1,
     y: 0,
     transition: { type: 'spring', damping: 30, stiffness: 300 }
   },
-  exit: { opacity: 0, y: '100%', transition: { duration: 0.2 } }
+  exit: { y: '100%', transition: { duration: 0.2 } }
 };
 
 const menuItemClass =
@@ -91,12 +89,11 @@ export function TweetActions({
   hasImages,
   viewTweet,
   createdBy
-}: TweetActionsProps): JSX.Element {
+}: TweetActionsProps): JSX.Element | null {
   const { user, isAdmin } = useAuth();
   const { isMobile } = useWindow();
   const { push } = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
-  const dragControls = useDragControls();
 
   const {
     open: removeOpen,
@@ -122,7 +119,9 @@ export function TweetActions({
     editOpenModal();
   };
 
-  const { id: userId, following, pinnedTweet } = user as User;
+  const userId = user?.id;
+  const following = user?.following;
+  const pinnedTweet = user?.pinnedTweet;
 
   const isInAdminControl = isAdmin && !isOwner;
   const tweetIsPinned = pinnedTweet === tweetId;
@@ -167,6 +166,8 @@ export function TweetActions({
   };
 
   const handlePin = async (): Promise<void> => {
+    if (!userId) return;
+
     await managePinnedTweet(tweetIsPinned ? 'unpin' : 'pin', userId, tweetId);
     toast.success(
       `Votre publication a été ${
@@ -179,6 +180,8 @@ export function TweetActions({
   const handleFollow = async (
     type: Parameters<typeof manageFollow>[0]
   ): Promise<void> => {
+    if (!userId) return;
+
     closeMenu();
     await manageFollow(type, userId, createdBy);
 
@@ -198,6 +201,9 @@ export function TweetActions({
     [pinOpen]
   );
 
+  /* Le menu d’options ne s’affiche que sur nos propres publications. */
+  if (!isOwner) return null;
+
   const openRemoveModal = (): void => {
     closeMenu();
     removeOpenModal();
@@ -210,26 +216,31 @@ export function TweetActions({
 
   return (
     <>
-      <Button
-        aria-expanded={menuOpen}
-        aria-haspopup='dialog'
-        className={cn(
-          `main-tab group absolute top-2 right-4 p-2 hover:bg-accent-blue/10
-           focus-visible:bg-accent-blue/10 focus-visible:!ring-accent-blue/80
-           active:bg-accent-blue/20 xs:right-2`,
-          menuOpen && 'bg-accent-blue/10 [&>div>svg]:text-accent-blue'
-        )}
-        onClick={preventBubbling((): void => setMenuOpen(true))}
-      >
-        <div className='group relative'>
-          <MaterialIcon
-            className='h-5 w-5 text-light-secondary group-hover:text-accent-blue
-                       group-focus-visible:text-accent-blue dark:text-dark-secondary/80'
-            iconName='more_horiz'
-          />
-          {!menuOpen && <ToolTip tip='Plus' />}
-        </div>
-      </Button>
+      {/* L'icône « trois petits points » n'apparaît plus sur les
+          publications du fil : elle reste disponible sur la page de la
+          publication, pour modifier, épingler ou supprimer. */}
+      {viewTweet && (
+        <Button
+          aria-expanded={menuOpen}
+          aria-haspopup='dialog'
+          className={cn(
+            `main-tab group absolute top-2 right-4 rounded-full bg-transparent p-2
+             text-main-accent transition-colors hover:bg-main-accent/10
+             focus-visible:bg-main-accent/10 focus-visible:!ring-main-accent/80
+             active:bg-main-accent/20 xs:right-2`,
+            menuOpen && 'bg-main-accent/10'
+          )}
+          onClick={preventBubbling((): void => setMenuOpen(true))}
+        >
+          <div className='group relative'>
+            <MaterialIcon
+              className='h-5 w-5 text-main-accent'
+              iconName='more_horiz'
+            />
+            {!menuOpen && <ToolTip tip='Plus' />}
+          </div>
+        </Button>
+      )}
       <Modal
         className={cn(
           'justify-center p-0',
@@ -239,7 +250,6 @@ export function TweetActions({
         closeOnBackdropClick
         modalAnimation={isMobile ? sheetAnimation : undefined}
         drag={isMobile ? 'y' : undefined}
-        dragControls={dragControls}
         dragListener={false}
         dragElastic={0.5}
         dragMomentum={true}
@@ -254,16 +264,6 @@ export function TweetActions({
         )}
         open={menuOpen}
       >
-        {isMobile && (
-          <button
-            aria-label='Faire glisser pour fermer le menu Options'
-            className='flex w-full touch-none justify-center py-3'
-            onPointerDown={(event) => dragControls.start(event.nativeEvent)}
-            type='button'
-          >
-            <span className='h-1 w-8 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-          </button>
-        )}
         <header className='flex items-center gap-1 px-3 py-3'>
           <h2 className='flex-1 px-1 text-lg font-bold'>Options</h2>
           <Button
@@ -308,27 +308,31 @@ export function TweetActions({
                   : 'Épingler sur votre profil'}
               </span>
             </Button>
-          ) : userIsFollowed ? (
-            <Button
-              className={menuItemClass}
-              onClick={(): void => void handleFollow('unfollow')}
-            >
-              <span className={tileClass}>
-                <MaterialIcon className='h-5 w-5' iconName='person_remove' />
-              </span>
-              <span className='min-w-0 flex-1'>Ne plus suivre @{username}</span>
-            </Button>
-          ) : (
-            <Button
-              className={menuItemClass}
-              onClick={(): void => void handleFollow('follow')}
-            >
-              <span className={tileClass}>
-                <MaterialIcon className='h-5 w-5' iconName='person_add' />
-              </span>
-              <span className='min-w-0 flex-1'>Suivre @{username}</span>
-            </Button>
-          )}
+          ) : user ? (
+            userIsFollowed ? (
+              <Button
+                className={menuItemClass}
+                onClick={(): void => void handleFollow('unfollow')}
+              >
+                <span className={tileClass}>
+                  <MaterialIcon className='h-5 w-5' iconName='person_remove' />
+                </span>
+                <span className='min-w-0 flex-1'>
+                  Ne plus suivre @{username}
+                </span>
+              </Button>
+            ) : (
+              <Button
+                className={menuItemClass}
+                onClick={(): void => void handleFollow('follow')}
+              >
+                <span className={tileClass}>
+                  <MaterialIcon className='h-5 w-5' iconName='person_add' />
+                </span>
+                <span className='min-w-0 flex-1'>Suivre @{username}</span>
+              </Button>
+            )
+          ) : null}
         </div>
       </Modal>
       <EditTweetModal

@@ -10,9 +10,8 @@ import {
   setDoc,
   where
 } from 'firebase/firestore';
-import { motion, useDragControls } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import cn from 'clsx';
-import Image from 'next/image';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '@lib/context/auth-context';
 import { useWindow } from '@lib/context/window-context';
@@ -29,14 +28,8 @@ import {
   isConversationUnread,
   markConversationAsRead
 } from '@lib/firebase/chat';
+import { markMessagesSeen } from '@lib/seen';
 import { formatChatTime } from '@lib/date';
-import { withAiDefaults } from '@lib/ai';
-import {
-  AI_BOT_DESCRIPTION,
-  AI_BOT_NAME,
-  AI_CONVERSATION_ID,
-  ensureAiConversation
-} from '@lib/ai-bot';
 import { MainLayout } from '@components/layout/main-layout';
 import { ProtectedLayout } from '@components/layout/common-layout';
 import { MainContainer } from '@components/home/main-container';
@@ -47,9 +40,8 @@ import { Modal } from '@components/modal/modal';
 import { Loading } from '@components/ui/loading';
 import { Conversation } from '@components/messages/conversation';
 import { GroupAvatar } from '@components/messages/group-avatar';
-import { AiAvatar } from '@components/messages/ai-avatar';
-import { getAvatarShapeClass } from '@lib/avatar-shape';
 import { UserAvatar } from '@components/user/user-avatar';
+import { SelectionBadge } from '@components/ui/selection-badge';
 import { UserName } from '@components/user/user-name';
 import { UserUsername } from '@components/user/user-username';
 import { UserFollowing } from '@components/user/user-following';
@@ -61,13 +53,13 @@ import type { Conversation as ConversationData } from '@lib/types/message';
 import type { InboxContact } from '@lib/types/contact';
 
 const composeSheetAnimation: Variants = {
-  initial: { opacity: 0, y: '100%' },
+  initial: { y: '100%' },
   animate: {
     opacity: 1,
     y: 0,
     transition: { type: 'spring', damping: 30, stiffness: 300 }
   },
-  exit: { opacity: 0, y: '100%', transition: { duration: 0.2 } }
+  exit: { y: '100%', transition: { duration: 0.2 } }
 };
 
 const filterAndSortUsers = (
@@ -142,7 +134,7 @@ export default function MessagesPage(): JSX.Element {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerExpanded, setPickerExpanded] = useState(false);
   const [search, setSearch] = useState('');
-  const [inboxWidth, setInboxWidth] = useState(320);
+  const [inboxWidth, setInboxWidth] = useState(360);
   const resizingRef = useRef(false);
   const [groupOpen, setGroupOpen] = useState(false);
   const [groupExpanded, setGroupExpanded] = useState(false);
@@ -157,11 +149,6 @@ export default function MessagesPage(): JSX.Element {
   const [selectedGroup, setSelectedGroup] = useState<ConversationData | null>(
     null
   );
-  /* Conversation avec l'assistant d'intelligence artificielle. */
-  const [selectedAi, setSelectedAi] = useState(false);
-  const [contactToDelete, setContactToDelete] = useState<User | null>(null);
-  const [multiDeleteOpen, setMultiDeleteOpen] = useState(false);
-  const [deletingContact, setDeletingContact] = useState(false);
   const [swipeOpenId, setSwipeOpenId] = useState<string | null>(null);
   const [swipeDirection, setSwipeDirection] = useState<'left' | 'right'>(
     'left'
@@ -178,23 +165,33 @@ export default function MessagesPage(): JSX.Element {
 
   /* Sélection multiple par appui long (remplace le swipe de suppression). */
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  /* Mode sélection explicite : le bouton « Choisir » l'active, les ronds
+     apparaissent sur les avatars et un clic sur un contact coche au lieu
+     d'ouvrir la conversation (y compris sur mobile). */
+  const [selectionMode, setSelectionMode] = useState(false);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
-  const dragControls = useDragControls();
-  const createDragControls = useDragControls();
-  const groupDragControls = useDragControls();
   const groupPhotoInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (selectedIds.size === 0) return;
-    const handleOutside = (event: MouseEvent): void => {
-      const target = event.target as HTMLElement | null;
-      if (target?.closest('[data-contact-row]')) return;
+  const toggleSelection = (id: string): void => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectionMode = (): void => {
+    if (selectionMode) {
+      setSelectionMode(false);
       setSelectedIds(new Set());
-    };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, [selectedIds.size]);
+    } else {
+      setSelectedUser(null);
+      setSelectedGroup(null);
+      setSelectionMode(true);
+    }
+  };
 
   const { data: allUsers, loading: usersLoading } = useCollection(
     query(usersCollection),
@@ -247,6 +244,15 @@ export default function MessagesPage(): JSX.Element {
     [conversations]
   );
 
+  /* La section est ouverte : tout ce qui est déjà arrivé est considéré comme
+     vu. La pastille de la barre latérale s'efface aussitôt, sans rechargement,
+     et ne revient pas quand on quitte la page. Les nouveaux messages, eux,
+     feront réapparaître la pastille. */
+  useEffect(() => {
+    if (!user?.id || !conversations) return;
+    markMessagesSeen(user.id);
+  }, [user?.id, conversations]);
+
   /* Conversations privées de votre boîte de réception : elles contiennent le
      dernier message, mis à jour en temps réel par l'écoute ci-dessus. */
   const directConversations = useMemo(() => {
@@ -258,31 +264,6 @@ export default function MessagesPage(): JSX.Element {
 
     return map;
   }, [conversations]);
-
-  /* Conversation avec l'assistant : elle est rangée dans votre boîte, comme
-     les autres. Tant qu'elle n'a pas été ouverte, on en fabrique une
-     provisoire pour que la ligne soit toujours présente. */
-  const aiConversation = useMemo<ConversationData>(() => {
-    const existing = (conversations ?? []).find((item) => item.type === 'ai');
-
-    if (existing) return existing;
-
-    return {
-      id: AI_CONVERSATION_ID,
-      participants: user?.id ? [user.id] : [],
-      updatedAt: 0,
-      lastMessage: null,
-      type: 'ai',
-      name: AI_BOT_NAME,
-      photoURL: null,
-      description: AI_BOT_DESCRIPTION,
-      createdBy: user?.id ?? ''
-    };
-  }, [conversations, user?.id]);
-
-  /* L'assistant n'est proposé que si la personne l'a laissé actif. */
-  const aiSettings = withAiDefaults(user?.aiSettings);
-  const aiAvailable = aiSettings.enabled && aiSettings.assistantEnabled;
 
   const groupMemberIds = useMemo(
     () =>
@@ -608,118 +589,92 @@ export default function MessagesPage(): JSX.Element {
     void router.replace('/messages', undefined, { shallow: true });
   }, [requestedUser, user?.id, allUsers, router, addContact]);
 
-  const confirmDeleteContact = async (): Promise<void> => {
-    if (!user?.id || !contactToDelete || deletingContact) return;
+  /* Suppression immédiate, avec un toast « Annuler » : plus de popup de
+     confirmation, mais aucune perte définitive si on s'est trompé. */
+  const deleteContactsWithUndo = async (ids: string[]): Promise<void> => {
+    if (!user?.id || !ids.length) return;
 
-    setDeletingContact(true);
+    const ownerId = user.id;
+    const restore = ids
+      .map((id) => contacts?.find((contact) => contact.id === id))
+      .filter((contact): contact is InboxContact => Boolean(contact));
 
-    try {
-      await deleteDoc(doc(userContactsCollection(user.id), contactToDelete.id));
-      if (selectedUser?.id === contactToDelete.id) setSelectedUser(null);
-      setSwipeOpenId(null);
-      setContactToDelete(null);
-    } finally {
-      setDeletingContact(false);
-    }
+    if (selectedUser && ids.includes(selectedUser.id)) setSelectedUser(null);
+    setSelectedIds(new Set());
+
+    await Promise.all(
+      ids.map((id) =>
+        deleteDoc(doc(userContactsCollection(ownerId), id)).catch(() => null)
+      )
+    );
+
+    toast(
+      (t) => (
+        <span className='flex items-center gap-3 text-sm'>
+          <span>
+            {ids.length > 1
+              ? `${ids.length} conversations supprimées`
+              : 'Conversation supprimée'}
+          </span>
+          <button
+            className='font-bold text-main-accent'
+            onClick={() => {
+              restore.forEach((contact) => {
+                void setDoc(
+                  doc(userContactsCollection(ownerId), contact.id),
+                  { id: contact.id, addedAt: contact.addedAt }
+                );
+              });
+              toast.dismiss(t.id);
+            }}
+            type='button'
+          >
+            Annuler
+          </button>
+        </span>
+      ),
+      { duration: 6000 }
+    );
   };
 
   const inboxEmpty =
     !contactsLoading &&
     (contactIds.length === 0 || !contactUsersLoading) &&
     inboxUsers.length === 0 &&
-    groupConversations.length === 0 &&
-    !aiAvailable;
-
-  /* Ouvre la conversation avec l'assistant : la ligne existe déjà dans la
-     boîte, mais le document de conversation doit être créé au premier
-     message. Re-cliquer dessus la referme, comme pour les groupes. */
-  const openAssistantConversation = async (): Promise<void> => {
-    if (!user) return;
-
-    if (selectedAi) {
-      setSelectedAi(false);
-      return;
-    }
-
-    setSelectedUser(null);
-    setSelectedGroup(null);
-    setSelectedAi(true);
-
-    try {
-      await ensureAiConversation(user.id);
-    } catch {
-      /* La conversation sera de toute façon créée à l'envoi du message. */
-    }
-  };
+    groupConversations.length === 0;
 
   const inboxList = (
     <div
       className='flex flex-1 flex-col md:min-h-0 md:overflow-y-auto md:overscroll-contain'
       onClick={(event) => {
-        if (!isMobile || !swipeOpenId) return;
-        const target = event.target as HTMLElement;
-        const row = target.closest('[data-contact-row]');
-        if (row?.getAttribute('data-contact-row') !== swipeOpenId)
-          setSwipeOpenId(null);
-      }}
-    >
+          if (!isMobile || !swipeOpenId) return;
+          const target = event.target as HTMLElement;
+          const row = target.closest('[data-contact-row]');
+          if (row?.getAttribute('data-contact-row') !== swipeOpenId)
+            setSwipeOpenId(null);
+        }}
+      >
       {contactsLoading || (contactIds.length > 0 && contactUsersLoading) ? (
         <Loading className='mt-8' />
       ) : inboxEmpty ? (
-        <div className='flex flex-1 flex-col items-center justify-center px-5 text-center'>
-          <Image
-            alt='Illustration d’une boîte de réception vide'
-            className='mb-4 h-auto w-40 object-contain'
-            height={597}
-            src='/Contact.webp'
-            width={800}
-          />
-          <p className='text-sm font-semibold text-light-primary dark:text-dark-primary'>
-            Aucun contact
+        <div className='flex flex-1 flex-col items-center justify-center px-6 py-10 text-center'>
+          <span className='flex h-16 w-16 items-center justify-center rounded-full bg-main-search-background text-light-secondary dark:text-dark-secondary'>
+            <MaterialIcon className='h-7 w-7' iconName='chat_bubble' />
+          </span>
+          <p className='mt-4 text-[1.05rem] font-bold text-light-primary dark:text-dark-primary'>
+            Aucune discussion
           </p>
-          <p className='mt-1 max-w-[16rem] text-sm leading-5 text-light-secondary dark:text-dark-secondary'>
-            Ajoutez des personnes depuis l’icône en haut à droite pour échanger
-            en privé. Vos contacts apparaîtront ensuite ici.
+          <p className='mt-1 max-w-[17rem] text-sm leading-5 text-light-secondary dark:text-dark-secondary'>
+            Ajoutez une personne depuis le bouton en haut à droite pour échanger
+            en privé. Vos discussions apparaîtront ensuite ici.
           </p>
         </div>
       ) : (
         <div className='flex flex-col gap-1 px-2 pb-2 pt-2'>
-          {aiAvailable && (
-            <button
-              className={cn(
-                'min-h-16 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors',
-                selectedAi
-                  ? 'bg-main-search-background'
-                  : 'hover:bg-light-primary/5 dark:hover:bg-dark-primary/5'
-              )}
-              onClick={(): void => void openAssistantConversation()}
-              type='button'
-            >
-              <AiAvatar className='!self-center' size={44} />
-              <span className='min-w-0 flex-1'>
-                <span className='flex items-baseline justify-between gap-2'>
-                  <span className='truncate font-bold text-light-primary dark:text-dark-primary'>
-                    {AI_BOT_NAME}
-                  </span>
-                  {aiConversation.lastMessage && (
-                    <span className='shrink-0 text-[11px] text-light-secondary dark:text-dark-secondary'>
-                      {formatChatTime(aiConversation.lastMessage.createdAt)}
-                    </span>
-                  )}
-                </span>
-                <span className='block truncate text-sm text-light-secondary dark:text-dark-secondary'>
-                  {aiConversation.lastMessage?.text ?? AI_BOT_DESCRIPTION}
-                </span>
-              </span>
-            </button>
-          )}
           {groupConversations.map((group) => {
             const members = getGroupMembers(group);
             const lastMessage = group.lastMessage;
             const outgoing = lastMessage?.createdBy === user?.id;
-            const unread =
-              isConversationUnread(group, user?.id ?? '') &&
-              selectedGroup?.id !== group.id;
             const preview = lastMessage
               ? lastMessage.hasAudio
                 ? 'Message vocal'
@@ -729,7 +684,7 @@ export default function MessagesPage(): JSX.Element {
             return (
               <button
                 className={cn(
-                  'min-h-16 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors',
+                  'min-h-16 flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors',
                   selectedGroup?.id === group.id
                     ? 'bg-main-search-background'
                     : 'hover:bg-light-primary/5 dark:hover:bg-dark-primary/5'
@@ -770,11 +725,6 @@ export default function MessagesPage(): JSX.Element {
                     {preview}
                   </span>
                 </span>
-                {unread && (
-                  <span className='flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-accent-red px-1 text-[10px] font-bold leading-none text-white'>
-                    1
-                  </span>
-                )}
               </button>
             );
           })}
@@ -801,7 +751,7 @@ export default function MessagesPage(): JSX.Element {
 
             return (
               <div
-                className='group relative overflow-hidden rounded-xl'
+                className='group relative overflow-hidden rounded-3xl'
                 data-contact-row={contact.id}
                 data-no-section-swipe
                 key={contact.id}
@@ -815,6 +765,9 @@ export default function MessagesPage(): JSX.Element {
                   if (longPressTimerRef.current)
                     clearTimeout(longPressTimerRef.current);
                   longPressTimerRef.current = setTimeout(() => {
+                    setSelectedUser(null);
+                    setSelectedGroup(null);
+                    setSelectionMode(true);
                     setSelectedIds((current) => {
                       const next = new Set(current);
                       next.add(contact.id);
@@ -832,9 +785,9 @@ export default function MessagesPage(): JSX.Element {
               >
                 <div
                   className={cn(
-                    'relative flex items-center rounded-xl transition-colors',
+                    'relative flex items-center rounded-3xl transition-[background-color,box-shadow,transform] duration-200',
                     selectedIds.has(contact.id)
-                      ? 'bg-main-accent/10'
+                      ? 'bg-main-accent/10 shadow-sm ring-1 ring-inset ring-main-accent/30 -translate-y-0.5'
                       : selectedUser?.id === contact.id
                       ? 'bg-main-search-background'
                       : 'bg-main-background hover:bg-light-primary/5 dark:hover:bg-dark-primary/5'
@@ -843,13 +796,14 @@ export default function MessagesPage(): JSX.Element {
                   <div
                     className='min-h-16 flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-3 py-3'
                     onClick={() => {
-                      if (selectedIds.size > 0) {
-                        setSelectedIds((current) => {
-                          const next = new Set(current);
-                          if (next.has(contact.id)) next.delete(contact.id);
-                          else next.add(contact.id);
-                          return next;
-                        });
+                      if (selectionMode) {
+                        toggleSelection(contact.id);
+                        return;
+                      }
+                      /* Comme pour un groupe : recliquer sur la conversation
+                         ouverte la referme. */
+                      if (selectedUser?.id === contact.id) {
+                        setSelectedUser(null);
                         return;
                       }
                       setSelectedGroup(null);
@@ -863,40 +817,20 @@ export default function MessagesPage(): JSX.Element {
                   >
                     <span className='relative shrink-0'>
                       <UserAvatar
+                        userId={contact.id}
                         alt={contact.name}
                         className='!self-center'
+                        defaultName={contact.username || contact.name}
                         frame={contact.avatarFrame}
                         gender={contact.gender}
                         shape={contact.avatarShape}
                         src={contact.photoURL}
                       />
-                      {selectedIds.has(contact.id) ? (
-                        <motion.span
-                          animate={{ scale: 1, opacity: 1 }}
-                          className={cn(
-                            'absolute inset-0 flex items-center justify-center bg-main-accent/90',
-                            getAvatarShapeClass(contact.avatarShape)
-                          )}
-                          initial={{ scale: 0.5, opacity: 0 }}
-                          transition={{
-                            type: 'spring',
-                            stiffness: 400,
-                            damping: 20
-                          }}
-                        >
-                          <MaterialIcon
-                            className='h-5 w-5 text-white'
-                            iconName='check'
-                            solid
-                          />
-                        </motion.span>
-                      ) : (
-                        unread && (
-                          <span className='absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent-red px-1 text-[10px] font-bold leading-none text-white'>
-                            1
-                          </span>
-                        )
-                      )}
+                      <SelectionBadge
+                        checked={selectedIds.has(contact.id)}
+                        onToggle={() => toggleSelection(contact.id)}
+                        visible={selectionMode}
+                      />
                     </span>
                     <div className='min-w-0 flex-1'>
                       <div className='flex items-baseline justify-between gap-2'>
@@ -905,13 +839,27 @@ export default function MessagesPage(): JSX.Element {
                           verified={contact.verified}
                         />
                         {lastMessage && (
-                          <span className='shrink-0 text-[11px] text-light-secondary dark:text-dark-secondary'>
+                          <span
+                            className={cn(
+                              'shrink-0 text-[11px]',
+                              unread
+                                ? 'font-semibold text-main-accent'
+                                : 'text-light-secondary dark:text-dark-secondary'
+                            )}
+                          >
                             {formatChatTime(lastMessage.createdAt)}
                           </span>
                         )}
                       </div>
                       {preview ? (
-                        <span className='block truncate text-sm text-light-secondary dark:text-dark-secondary'>
+                        <span
+                          className={cn(
+                            'block truncate text-sm',
+                            unread
+                              ? 'font-semibold text-light-primary dark:text-dark-primary'
+                              : 'text-light-secondary dark:text-dark-secondary'
+                          )}
+                        >
                           {outgoing ? 'Vous : ' : ''}
                           {preview}
                         </span>
@@ -920,17 +868,6 @@ export default function MessagesPage(): JSX.Element {
                       )}
                     </div>
                   </div>
-                  {!isMobile && (
-                    <button
-                      aria-label={`Supprimer la conversation avec ${contact.name}`}
-                      className='mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-transparent text-[#e5484d] opacity-0 transition hover:bg-[#e5484d]/10 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5484d] active:scale-95 group-focus-within:opacity-100 group-hover:opacity-100'
-                      onClick={() => setContactToDelete(contact)}
-                      title='Supprimer la conversation'
-                      type='button'
-                    >
-                      <MaterialIcon className='h-4 w-4' iconName='delete' />
-                    </button>
-                  )}
                 </div>
               </div>
             );
@@ -943,52 +880,79 @@ export default function MessagesPage(): JSX.Element {
   return (
     <MainContainer className='!max-w-6xl !pb-20 xs:!pb-0'>
       <SEO
-        title='Messagerie / Netblog'
-        description='Votre espace de messagerie privée sur Inspiration.'
+        title='Messages / My Espace'
+        description='Votre espace de messagerie privée sur My Espace.'
       />
       <MainHeader
-        title='Messagerie'
+        title='Messages'
         useMobileSidebar
-        className='min-h-14 flex items-center justify-between'
-        beforeTitle={
-          isMobile && (selectedUser !== null || selectedIds.size > 0) ? (
-            <button
-              aria-label='Supprimer la conversation'
-              className='mr-2 flex h-10 w-10 items-center justify-center rounded-full bg-[#e5484d] text-white shadow-sm transition hover:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5484d]/60 active:scale-95'
-              onClick={() => {
-                if (selectedIds.size > 0) {
-                  const ids = [...selectedIds];
-                  if (!ids.length || !user?.id) return;
-                  if (ids.length === 1) {
-                    const contact = inboxUsers.find((u) => u.id === ids[0]);
-                    if (contact) setContactToDelete(contact);
-                    return;
-                  }
-                  setMultiDeleteOpen(true);
-                  return;
-                }
-                if (selectedUser) setContactToDelete(selectedUser);
-              }}
-              onMouseDown={(event) => event.stopPropagation()}
-              title='Supprimer'
-              type='button'
-            >
-              <MaterialIcon className='h-5 w-5' iconName='delete' />
-            </button>
-          ) : undefined
-        }
+        className='flex items-center justify-between gap-2'
       >
         <div className='flex items-center gap-2'>
+          <AnimatePresence initial={false}>
+            {selectionMode && selectedIds.size > 0 && (
+              <motion.button
+                animate={{ opacity: 1, scale: 1 }}
+                className='flex h-10 w-32 items-center justify-center rounded-full bg-[#e5484d] px-3 text-sm font-bold text-white shadow-sm transition hover:brightness-90 active:scale-95'
+                exit={{ opacity: 0, scale: 0.8 }}
+                initial={{ opacity: 0, scale: 0.8 }}
+                key='retirer'
+                onClick={() => {
+                  void deleteContactsWithUndo([...selectedIds]);
+                  setSelectionMode(false);
+                }}
+                type='button'
+              >
+                Retirer ({selectedIds.size})
+              </motion.button>
+            )}
+          </AnimatePresence>
+          <motion.button
+            aria-pressed={selectionMode}
+            className={cn(
+              'flex h-10 w-32 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition-colors active:scale-95',
+              selectionMode
+                ? 'bg-main-accent text-white shadow-sm'
+                : 'bg-main-search-background text-light-secondary hover:bg-main-search-background/80 dark:text-dark-secondary'
+            )}
+            onClick={toggleSelectionMode}
+            type='button'
+            whileTap={{ scale: 0.95 }}
+          >
+            <AnimatePresence initial={false} mode='popLayout'>
+              <motion.span
+                animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                className='flex'
+                exit={{ rotate: 90, scale: 0.5, opacity: 0 }}
+                initial={{ rotate: -90, scale: 0.5, opacity: 0 }}
+                key={selectionMode ? 'close' : 'broom'}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
+              >
+                <MaterialIcon
+                  className='h-5 w-5'
+                  iconName={selectionMode ? 'close' : 'cleaning_services'}
+                />
+              </motion.span>
+            </AnimatePresence>
+            {selectionMode ? 'Annuler' : 'Nettoyer'}
+          </motion.button>
           <button
             aria-expanded={createOpen}
             aria-haspopup='dialog'
             aria-label='Créer un message ou un groupe'
-            className='flex h-10 w-10 items-center justify-center rounded-full bg-main-accent text-white shadow-sm transition hover:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-main-accent/60 active:scale-95'
+            className={cn(
+              'flex h-10 items-center justify-center gap-2 overflow-hidden rounded-full bg-main-accent text-sm font-bold text-white shadow-sm transition-[width,opacity,padding] duration-200 ease-out hover:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-main-accent/60',
+              selectionMode
+                ? 'pointer-events-none w-0 px-0 opacity-0'
+                : 'w-32 px-4 opacity-100'
+            )}
             onClick={openCreate}
+            tabIndex={selectionMode ? -1 : 0}
             title='Nouveau message'
             type='button'
           >
-            <MaterialIcon className='h-5 w-5' iconName='edit_square' />
+            <MaterialIcon className='h-5 w-5 shrink-0' iconName='add' />
+            <span className='whitespace-nowrap'>Nouveau</span>
           </button>
         </div>
       </MainHeader>
@@ -1006,26 +970,12 @@ export default function MessagesPage(): JSX.Element {
             width: isTwoPane ? inboxWidth : undefined
           }}
         >
-          <div className='hidden items-center justify-between px-5 py-5 md:flex'>
-            <h2 className='text-lg font-bold text-light-primary dark:text-dark-primary'>
-              Boîte de réception
-            </h2>
-            <button
-              aria-label='Réinitialiser la largeur'
-              className='flex h-7 w-7 items-center justify-center rounded-full text-light-secondary transition hover:bg-light-primary/10 hover:text-light-primary dark:text-dark-secondary dark:hover:bg-dark-primary/10 dark:hover:text-dark-primary'
-              onClick={() => setInboxWidth(320)}
-              title='Largeur par défaut'
-              type='button'
-            >
-              <MaterialIcon className='h-4 w-4' iconName='close_fullscreen' />
-            </button>
-          </div>
           {inboxList}
         </aside>
 
         {/* Poignée de redimensionnement (bureau uniquement). */}
         <div
-          className='hidden w-2 cursor-col-resize bg-light-border/40 transition-colors hover:bg-main-accent/60 dark:bg-dark-border/40 md:block'
+          className='hidden w-px cursor-col-resize bg-light-border transition-colors hover:bg-main-accent/60 dark:bg-dark-border md:block'
           onMouseDown={(event) => {
             event.preventDefault();
             resizingRef.current = true;
@@ -1057,45 +1007,58 @@ export default function MessagesPage(): JSX.Element {
           title='Glisser pour redimensionner'
         />
 
-        {(selectedUser || selectedGroup || selectedAi) && user ? (
+        {(selectedUser || selectedGroup) && user ? (
           <Conversation
             contact={selectedUser ?? undefined}
-            group={
-              selectedUser
-                ? undefined
-                : selectedAi
-                ? aiConversation
-                : selectedGroup ?? undefined
-            }
+            group={selectedUser ? undefined : selectedGroup ?? undefined}
             members={
-              !selectedUser && selectedGroup && !selectedAi
+              !selectedUser && selectedGroup
                 ? getGroupMembers(selectedGroup)
                 : undefined
             }
             onBack={() => {
               setSelectedUser(null);
               setSelectedGroup(null);
-              setSelectedAi(false);
             }}
             user={user}
           />
         ) : (
-          <div className='hidden flex-1 flex-col items-center justify-center border-light-border px-7 py-12 text-center dark:border-dark-border md:flex md:border-l md:px-12'>
-            <Image
-              alt='Illustration d’une messagerie sans conversation en cours'
-              className='mb-7 h-auto w-96 max-w-full object-contain'
-              height={400}
-              src='/Conversation.jpg'
-              width={600}
+          <div className='hidden flex-1 flex-col items-center justify-center gap-5 border-l border-light-border px-10 py-12 dark:border-dark-border md:flex'>
+            <UserAvatar
+              userId={user?.id}
+              alt={user?.name ?? ''}
+              className='!self-center'
+              defaultName={user?.username ?? user?.name}
+              frame={user?.avatarFrame}
+              gender={user?.gender}
+              shape={user?.avatarShape}
+              size={72}
+              src={user?.photoURL ?? ''}
             />
-            <h1 className='max-w-lg text-[1.25rem] leading-tight text-light-primary dark:text-dark-primary'>
-              Aucune discussion en cours pour le moment
-            </h1>
-            <p className='mt-2 max-w-md text-sm leading-6 text-light-secondary dark:text-dark-secondary'>
-              C’est ici que vos conversations privées apparaîtront. Ajoutez des
-              personnes depuis l’icône en haut à droite, puis lancez la
-              discussion quand vous le souhaitez.
-            </p>
+            <div className='max-w-sm text-center'>
+              <p className='text-xl font-bold text-light-primary dark:text-dark-primary'>
+                Bienvenue{user?.name ? `, ${user.name}` : ''}
+              </p>
+              <p className='mt-2 text-sm leading-6 text-light-secondary dark:text-dark-secondary'>
+                Choisissez une conversation à gauche ou commencez-en une
+                nouvelle avec « Nouveau ». Vos discussions privées et vos
+                groupes s’afficheront ici.
+              </p>
+            </div>
+            <div className='flex max-w-sm items-start gap-3 rounded-2xl bg-main-search-background px-4 py-3 text-left'>
+              <MaterialIcon
+                className='mt-0.5 h-5 w-5 shrink-0 text-main-accent'
+                iconName='info'
+              />
+              <p className='text-sm leading-5 text-light-secondary dark:text-dark-secondary'>
+                <span className='font-semibold text-light-primary dark:text-dark-primary'>
+                  Astuce :
+                </span>{' '}
+                appuyez longuement sur un contact pour le sélectionner, ou
+                cliquez sur « Nettoyer » pour gérer plusieurs conversations
+                d’un coup.
+              </p>
+            </div>
           </div>
         )}
       </section>
@@ -1109,7 +1072,6 @@ export default function MessagesPage(): JSX.Element {
             : ''
         }`}
         drag={isSheet ? 'y' : false}
-        dragControls={createDragControls}
         dragListener={false}
         dragSnapToOrigin
         dragUp={160}
@@ -1118,19 +1080,6 @@ export default function MessagesPage(): JSX.Element {
         closeModal={closeCreate}
         closeOnBackdropClick
       >
-        {isSheet && (
-          <button
-            aria-label='Faire glisser la fenêtre vers le bas ou vers le haut'
-            className='flex w-full touch-none justify-center py-3 lg:hidden'
-            onPointerDown={(event) =>
-              createDragControls.start(event.nativeEvent)
-            }
-            type='button'
-          >
-            <span className='h-1 w-10 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-          </button>
-        )}
-
         <div className='flex items-center justify-between gap-3 px-4 pt-4'>
           <h2 className='text-lg font-bold text-light-primary dark:text-dark-primary'>
             Créer
@@ -1191,7 +1140,6 @@ export default function MessagesPage(): JSX.Element {
             : ''
         }`}
         drag={isMobile ? 'y' : false}
-        dragControls={dragControls}
         dragListener={false}
         dragElastic={0.25}
         dragMomentum={false}
@@ -1204,16 +1152,6 @@ export default function MessagesPage(): JSX.Element {
         open={pickerOpen}
         closeModal={closePicker}
       >
-        {isMobile && (
-          <button
-            aria-label='Faire glisser pour agrandir ou fermer le nouveau message'
-            className='flex w-full touch-none justify-center py-3'
-            onPointerDown={(event) => dragControls.start(event.nativeEvent)}
-            type='button'
-          >
-            <span className='h-1 w-10 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-          </button>
-        )}
         <div className='flex items-center justify-between gap-3 px-4 pb-3 pt-2 xs:pt-4'>
           <div>
             <h2 className='text-xl font-bold text-light-primary dark:text-dark-primary'>
@@ -1269,8 +1207,10 @@ export default function MessagesPage(): JSX.Element {
                 tabIndex={0}
               >
                 <UserAvatar
+                  userId={item.id}
                   alt={item.name}
                   className='!self-center'
+                  defaultName={item.username || item.name}
                   frame={item.avatarFrame}
                   gender={item.gender}
                   shape={item.avatarShape}
@@ -1302,7 +1242,6 @@ export default function MessagesPage(): JSX.Element {
             : ''
         }`}
         drag={isMobile ? 'y' : false}
-        dragControls={groupDragControls}
         dragListener={false}
         dragSnapToOrigin
         dragUp={160}
@@ -1310,18 +1249,6 @@ export default function MessagesPage(): JSX.Element {
         open={groupOpen}
         closeModal={closeGroup}
       >
-        {isMobile && (
-          <button
-            aria-label='Faire glisser pour agrandir ou fermer la création de groupe'
-            className='flex w-full touch-none justify-center py-3'
-            onPointerDown={(event) =>
-              groupDragControls.start(event.nativeEvent)
-            }
-            type='button'
-          >
-            <span className='h-1 w-10 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-          </button>
-        )}
         <div className='flex items-center justify-between gap-3 px-4 pb-3 pt-2 xs:pt-4'>
           <div className='min-w-0'>
             <h2 className='text-xl font-bold text-light-primary dark:text-dark-primary'>
@@ -1388,8 +1315,10 @@ export default function MessagesPage(): JSX.Element {
                       type='button'
                     >
                       <UserAvatar
+                        userId={item.id}
                         alt={item.name}
                         className='!self-center'
+                        defaultName={item.username || item.name}
                         frame={item.avatarFrame}
                         gender={item.gender}
                         shape={item.avatarShape}
@@ -1518,6 +1447,7 @@ export default function MessagesPage(): JSX.Element {
               {user && (
                 <li className='flex items-center gap-3 rounded-lg px-3 py-2'>
                   <UserAvatar
+                    userId={user.id}
                     alt={user.name}
                     className='!self-center'
                     frame={user.avatarFrame}
@@ -1542,6 +1472,7 @@ export default function MessagesPage(): JSX.Element {
                   key={member.id}
                 >
                   <UserAvatar
+                    userId={member.id}
                     alt={member.name}
                     className='!self-center'
                     frame={member.avatarFrame}
@@ -1610,110 +1541,6 @@ export default function MessagesPage(): JSX.Element {
         </div>
       </Modal>
 
-      <Modal
-        className='flex items-center justify-center p-4'
-        modalClassName='w-full max-w-[26rem] rounded-lg bg-white px-8 py-8 shadow-2xl sm:px-10 sm:py-9 dark:bg-[#18212a]'
-        open={contactToDelete !== null}
-        closeModal={() => {
-          if (!deletingContact) setContactToDelete(null);
-        }}
-      >
-        <div
-          className='relative'
-          role='alertdialog'
-          aria-modal='true'
-          aria-labelledby='delete-contact-title'
-        >
-          <h2
-            id='delete-contact-title'
-            className='text-[22px] font-bold leading-7 text-light-primary dark:text-dark-primary'
-          >
-            Supprimer cette conversation ?
-          </h2>
-          <p className='mt-3 text-base leading-[1.6] text-[#536471] dark:text-dark-secondary'>
-            La discussion avec « {contactToDelete?.name} » sera retirée de votre
-            boîte de réception. Cette action est définitive.
-          </p>
-          <div className='mt-7 flex flex-col gap-3'>
-            <button
-              className='min-h-[50px] w-full rounded-full bg-[#e5484d] px-5 text-base font-bold text-white transition hover:bg-[#d7373b] disabled:opacity-60'
-              disabled={deletingContact}
-              onClick={() => void confirmDeleteContact()}
-              type='button'
-            >
-              {deletingContact ? 'Suppression…' : 'Supprimer la conversation'}
-            </button>
-            <button
-              className='min-h-[50px] w-full rounded-full border border-[#cfd9de] bg-white px-5 text-base font-bold text-light-primary transition hover:bg-black/[0.03] disabled:opacity-60 dark:border-[#52606d] dark:bg-[#18212a] dark:text-dark-primary dark:hover:bg-white/5'
-              disabled={deletingContact}
-              onClick={() => setContactToDelete(null)}
-              type='button'
-            >
-              Annuler
-            </button>
-          </div>
-        </div>
-      </Modal>
-      <Modal
-        className='flex items-center justify-center p-4'
-        modalClassName='w-full max-w-[26rem] rounded-lg bg-white px-8 py-8 shadow-2xl sm:px-10 sm:py-9 dark:bg-[#18212a]'
-        open={multiDeleteOpen}
-        closeModal={() => {
-          if (!deletingContact) setMultiDeleteOpen(false);
-        }}
-      >
-        <div role='alertdialog' aria-modal='true'>
-          <h2 className='text-[22px] font-bold leading-7 text-light-primary dark:text-dark-primary'>
-            Supprimer {selectedIds.size} conversation
-            {selectedIds.size > 1 ? 's' : ''} ?
-          </h2>
-          <p className='mt-3 text-base leading-[1.6] text-[#536471] dark:text-dark-secondary'>
-            Les discussions sélectionnées seront retirées de votre boîte de
-            réception. Cette action est définitive.
-          </p>
-          <div className='mt-7 flex flex-col gap-3'>
-            <button
-              className='min-h-[50px] w-full rounded-full bg-[#e5484d] px-5 text-base font-bold text-white transition hover:bg-[#d7373b] disabled:opacity-60'
-              disabled={deletingContact}
-              onClick={() => {
-                void (async () => {
-                  const ids = [...selectedIds];
-                  if (!user?.id) return;
-                  setDeletingContact(true);
-                  try {
-                    for (const id of ids) {
-                      try {
-                        await deleteDoc(
-                          doc(userContactsCollection(user.id), id)
-                        );
-                      } catch {
-                        // ignore
-                      }
-                    }
-                    if (selectedUser && ids.includes(selectedUser.id))
-                      setSelectedUser(null);
-                    setSelectedIds(new Set());
-                    setMultiDeleteOpen(false);
-                  } finally {
-                    setDeletingContact(false);
-                  }
-                })();
-              }}
-              type='button'
-            >
-              {deletingContact ? 'Suppression…' : 'Supprimer'}
-            </button>
-            <button
-              className='min-h-[50px] w-full rounded-full border border-[#cfd9de] bg-white px-5 text-base font-bold text-light-primary transition hover:bg-black/[0.03] disabled:opacity-60 dark:border-[#52606d] dark:bg-[#18212a] dark:text-dark-primary dark:hover:bg-white/5'
-              disabled={deletingContact}
-              onClick={() => setMultiDeleteOpen(false)}
-              type='button'
-            >
-              Annuler
-            </button>
-          </div>
-        </div>
-      </Modal>
     </MainContainer>
   );
 }

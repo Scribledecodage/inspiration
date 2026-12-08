@@ -1,8 +1,8 @@
 [package]
 name = "inspiration-desktop"
-version = "1.0.11"
-description = "Inspiration — le réseau social, en application de bureau"
-authors = ["Inspiration"]
+version = "1.0.12"
+description = "Netblog — le réseau social, en application de bureau"
+authors = ["Netblog"]
 edition = "2021"
 rust-version = "1.77"
 license = "MIT"

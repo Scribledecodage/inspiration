@@ -1,64 +1,36 @@
-import { useMemo, useState } from 'react';
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import { useRouter } from 'next/router';
 import cn from 'clsx';
+import { toast } from 'react-hot-toast';
+import { useAuth } from '@lib/context/auth-context';
+import { useModal } from '@lib/hooks/useModal';
+import { getAvatarSrc, hasCustomAvatar } from '@lib/media';
+import { Modal } from '@components/modal/modal';
+import { ActionModal } from '@components/modal/action-modal';
 import { MaterialIcon } from '@components/ui/material-icon';
-import type { ChangeEvent } from 'react';
+import { DefaultAvatar } from '@components/user/default-avatar';
 import type { IconName } from '@components/ui/material-icon';
 
 type SettingsCategory = {
   key: string;
   label: string;
   iconName: IconName;
-  href?: string;
-  matches?: string[];
-  disabled?: boolean;
-  soon?: boolean;
+  href: string;
+  matches: string[];
 };
 
 type SettingsNavProps = {
   className?: string;
 };
 
+/* Les rubriques des paramètres, dans l'ordre de la référence. */
 const categories: readonly SettingsCategory[] = [
   {
     key: 'account',
-    label: 'Votre compte',
+    label: 'Compte',
     iconName: 'person',
     href: '/settings?view=account',
     matches: ['/settings', '/settings/username', '/settings/personalization']
-  },
-  {
-    key: 'monetization',
-    label: 'Monétisation',
-    iconName: 'payments',
-    disabled: true
-  },
-  {
-    key: 'premium',
-    label: 'Premium',
-    iconName: 'star',
-    disabled: true
-  },
-  {
-    key: 'creators',
-    label: 'Abonnements de créateurs',
-    iconName: 'subscriptions',
-    disabled: true
-  },
-  {
-    key: 'ai',
-    label: 'Intelligence artificielle',
-    iconName: 'auto_awesome_mosaic',
-    href: '/settings/ai',
-    matches: ['/settings/ai']
-  },
-  {
-    key: 'security',
-    label: 'Sécurité et accès au compte',
-    iconName: 'key',
-    href: '/settings/security',
-    matches: ['/settings/security']
   },
   {
     key: 'privacy',
@@ -66,6 +38,13 @@ const categories: readonly SettingsCategory[] = [
     iconName: 'lock',
     href: '/settings/privacy',
     matches: ['/settings/privacy']
+  },
+  {
+    key: 'security',
+    label: 'Sécurité du compte',
+    iconName: 'key',
+    href: '/settings/security',
+    matches: ['/settings/security']
   },
   {
     key: 'notifications',
@@ -76,168 +55,170 @@ const categories: readonly SettingsCategory[] = [
   },
   {
     key: 'accessibility',
-    label: 'Accessibilité, affichage et langues',
+    label: 'Accessibilité et langues',
     iconName: 'accessibility',
     href: '/settings/accessibility',
     matches: ['/settings/accessibility']
   },
   {
-    key: 'resources',
-    label: 'Ressources supplémentaires',
-    iconName: 'help',
-    disabled: true
-  },
-  {
     key: 'app',
-    label: 'Télécharger l’application',
+    label: "Télécharger l'application",
     iconName: 'download',
     href: '/settings/app',
     matches: ['/settings/app']
   },
   {
     key: 'help',
-    label: 'Centre d’aide',
-    iconName: 'support_agent',
+    label: 'Aide',
+    iconName: 'help',
     href: '/settings/help',
     matches: ['/settings/help']
   }
 ];
 
-function isCategoryActive(
-  category: SettingsCategory,
-  pathname: string
-): boolean {
-  if (category.matches) return category.matches.includes(pathname);
-  return Boolean(category.href && category.href.split('?')[0] === pathname);
-}
-
 export function SettingsNav({ className }: SettingsNavProps): JSX.Element {
-  const { pathname } = useRouter();
-  const [query, setQuery] = useState('');
+  const { user, signOut } = useAuth();
+  const { asPath, back, push } = useRouter();
+  const {
+    open: logOutOpen,
+    openModal: logOutOpenModal,
+    closeModal: logOutCloseModal
+  } = useModal();
 
-  const visibleCategories = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
+  const userLink = `/user/${user?.username ?? ''}`;
 
-    if (!normalizedQuery) return categories;
+  const handleBack = (): void => {
+    if (window.history.length > 1) back();
+    else void push('/home');
+  };
 
-    return categories.filter(({ label }) =>
-      label.toLowerCase().includes(normalizedQuery)
-    );
-  }, [query]);
-
-  const handleQueryChange = (event: ChangeEvent<HTMLInputElement>): void => {
-    setQuery(event.target.value);
+  const handleAddAccount = (): void => {
+    toast('La gestion de plusieurs comptes arrive bientôt.', { icon: '👥' });
   };
 
   return (
     <aside
       className={cn(
-        'w-full shrink-0 border-b border-light-border/70 bg-main-background dark:border-dark-border/70 lg:sticky lg:top-0 lg:h-[100dvh] lg:w-[340px] lg:overflow-y-auto lg:border-b-0 lg:border-r',
+        'w-full shrink-0 bg-main-background dark:bg-main-background lg:sticky lg:top-0 lg:h-[100dvh] lg:w-[360px] lg:overflow-y-auto lg:border-r lg:border-light-border lg:dark:border-dark-border',
         className
       )}
     >
-      <div className='flex flex-col gap-4 px-4 py-5 xs:px-5'>
-        <div className='flex flex-col gap-1'>
-          <h1 className='text-[1.25rem] leading-tight text-light-primary dark:text-dark-primary'>
-            Réglages
-          </h1>
-          <p className='text-sm text-light-secondary dark:text-dark-secondary'>
-            Gérez votre compte et vos préférences.
-          </p>
-        </div>
+      {/* Barre du haut : retour et titre de la page. */}
+      <header className='sticky top-0 z-10 flex min-h-[var(--header-height)] items-center gap-2 border-b border-light-border bg-main-background/95 px-2 backdrop-blur dark:border-dark-border dark:bg-main-background/95'>
+        <button
+          aria-label='Retour'
+          className='flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-light-primary transition-colors hover:bg-main-search-background dark:text-dark-primary dark:hover:bg-dark-primary/10'
+          onClick={handleBack}
+          type='button'
+        >
+          <MaterialIcon className='h-5 w-5' iconName='arrow_back' />
+        </button>
+        <h1 className='section-title-lg'>
+          Réglages
+        </h1>
+      </header>
 
-        <label className='flex items-center gap-2 rounded-full border border-transparent bg-main-search-background px-4 py-2.5 text-light-secondary transition focus-within:border-main-accent focus-within:ring-2 focus-within:ring-main-accent/20 dark:text-dark-secondary'>
-          <MaterialIcon className='h-5 w-5 shrink-0' iconName='search' />
-          <input
-            aria-label='Rechercher dans les réglages'
-            autoComplete='off'
-            className='w-full bg-transparent text-sm text-light-primary outline-none placeholder:text-light-secondary dark:text-dark-primary dark:placeholder:text-dark-secondary'
-            onChange={handleQueryChange}
-            placeholder='Rechercher dans les réglages'
-            spellCheck={false}
-            type='search'
-            value={query}
-          />
-        </label>
+      {/* Le compte : le rond bleu avec l'arobase, le nom et l'identifiant. */}
+      <div className='flex flex-col items-center px-4 pb-5 pt-6'>
+        <Link href={userLink}>
+          <a
+            aria-label={user ? `Profil de ${user.name}` : 'Profil'}
+            className='transition-transform active:scale-95'
+          >
+            {hasCustomAvatar(user?.photoURL) ? (
+              <img
+                alt=''
+                className='h-20 w-20 rounded-full object-cover'
+                height={80}
+                src={getAvatarSrc(user?.photoURL, user?.gender)}
+                width={80}
+              />
+            ) : (
+              <DefaultAvatar size={80} name={user?.username} />
+            )}
+          </a>
+        </Link>
+        <p className='mt-3 max-w-full truncate text-[1.4rem] font-bold leading-tight text-light-primary dark:text-dark-primary'>
+          {user?.name}
+        </p>
+        <p className='max-w-full truncate text-[15px] text-light-secondary dark:text-dark-secondary'>
+          @{user?.username}
+        </p>
       </div>
 
-      <nav
-        aria-label='Catégories des paramètres'
-        className='flex flex-col gap-0.5 px-2 pb-4 xs:px-3'
+      {/* Ajouter un compte : même ligne pleine largeur que les rubriques. */}
+      <button
+        className='flex w-full items-center gap-3 border-y border-light-border px-4 py-3.5 text-left text-[15px] text-light-primary transition-colors hover:bg-main-search-background/60 dark:border-dark-border dark:text-dark-primary dark:hover:bg-dark-primary/10'
+        onClick={handleAddAccount}
+        type='button'
       >
-        {visibleCategories.map((category) => {
-          const active = isCategoryActive(category, pathname);
-          const content = (
-            <>
-              <span
-                className={cn(
-                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors',
-                  active
-                    ? 'bg-main-accent/10 text-main-accent'
-                    : 'bg-main-search-background/60 text-light-secondary dark:text-dark-secondary'
-                )}
-              >
-                <MaterialIcon
-                  className='h-5 w-5'
-                  iconName={category.iconName}
-                />
-              </span>
-              <span className='min-w-0 flex-1 truncate text-left'>
-                {category.label}
-              </span>
-              {category.soon || category.disabled ? (
-                <span className='shrink-0 rounded-full bg-main-search-background px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-light-secondary dark:text-dark-secondary'>
-                  Bientôt
-                </span>
-              ) : active ? (
-                <span
-                  aria-hidden='true'
-                  className='h-2 w-2 shrink-0 rounded-full bg-main-accent'
-                />
-              ) : (
-                <MaterialIcon
-                  className='h-4 w-4 shrink-0 text-light-secondary/60 dark:text-dark-secondary/60'
-                  iconName='chevron_right'
-                />
-              )}
-            </>
-          );
+        <MaterialIcon className='h-5 w-5 shrink-0' iconName='person_add' />
+        <span className='flex-1'>Ajouter un autre compte</span>
+      </button>
 
-          if (category.disabled || !category.href)
-            return (
-              <div
-                aria-disabled='true'
-                className='flex cursor-not-allowed items-center gap-3 rounded-lg px-2.5 py-2 text-[15px] text-light-secondary/60 dark:text-dark-secondary/60'
-                key={category.key}
-                title='Bientôt disponible'
-              >
-                {content}
-              </div>
-            );
+      {/* Les rubriques, séparées par un filet fin. */}
+      <nav
+        aria-label='Réglage'
+        className='flex flex-col divide-y divide-light-border/70 dark:divide-dark-border/70'
+      >
+        {categories.map((category) => {
+          const active = category.matches.includes(asPath.split('?')[0]);
 
           return (
             <Link href={category.href} key={category.key}>
               <a
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'group flex items-center gap-3 rounded-lg px-2.5 py-2 text-[15px] transition-colors',
+                  'flex items-center gap-3 px-4 py-4 text-[15px] transition-colors',
                   active
-                    ? 'bg-main-search-background font-semibold text-light-primary dark:text-dark-primary'
+                    ? 'bg-main-search-background/60 font-semibold text-light-primary dark:bg-dark-primary/10 dark:text-dark-primary'
                     : 'text-light-primary hover:bg-main-search-background/60 dark:text-dark-primary dark:hover:bg-dark-primary/10'
                 )}
               >
-                {content}
+                <MaterialIcon
+                  className='h-5 w-5 shrink-0'
+                  iconName={category.iconName}
+                  weight='light'
+                />
+                <span className='min-w-0 flex-1 truncate'>
+                  {category.label}
+                </span>
+                <MaterialIcon
+                  className='h-4 w-4 shrink-0 text-main-accent'
+                  iconName='chevron_right'
+                />
               </a>
             </Link>
           );
         })}
-
-        {visibleCategories.length === 0 && (
-          <p className='px-3 py-6 text-center text-sm text-light-secondary dark:text-dark-secondary'>
-            Aucun réglage ne correspond à « {query.trim()} ».
-          </p>
-        )}
       </nav>
+
+      {/* Déconnexion, en rouge, séparée du reste. */}
+      <div className='mt-2 border-t border-light-border dark:border-dark-border'>
+        <button
+          className='flex w-full items-center px-4 py-4 text-left text-[15px] text-accent-red transition-colors hover:bg-accent-red/10'
+          onClick={logOutOpenModal}
+          type='button'
+        >
+          Déconnexion
+        </button>
+      </div>
+
+      <Modal
+        modalClassName='max-w-xs bg-main-background w-full p-8 rounded-lg'
+        open={logOutOpen}
+        closeModal={logOutCloseModal}
+      >
+        <ActionModal
+          useIcon
+          focusOnMainBtn
+          title='Se déconnecter de My Espace ?'
+          description='Vous pourrez toujours vous reconnecter à tout moment.'
+          mainBtnLabel='Se déconnecter'
+          action={signOut}
+          closeModal={logOutCloseModal}
+        />
+      </Modal>
     </aside>
   );
 }

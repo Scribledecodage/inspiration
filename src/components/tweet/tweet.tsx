@@ -127,7 +127,7 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
         'accent-tab relative flex cursor-pointer flex-col gap-y-3 px-4 py-3.5 pr-6 outline-none transition-colors duration-150 ease-out hover:bg-light-primary/[0.025] active:bg-light-primary/[0.04] dark:hover:bg-dark-primary/[0.03] dark:active:bg-dark-primary/[0.05] xs:pr-4',
         parentTweet
           ? 'mt-0.5 pt-2.5 pb-0'
-          : 'border-b border-light-border/60 dark:border-dark-border/60'
+          : 'feed-divider border-b'
       )}
       onClick={(event) => {
         if (
@@ -161,7 +161,7 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
             ) : (
               tweetIsRetweeted && (
                 <TweetStatus type='tweet'>
-                  <Link href={profileUsername as string}>
+                  <Link href={`/user/${profileUsername as string}`}>
                     <a className='custom-underline truncate text-sm font-bold'>
                       {userId === profileId ? 'You' : profileName} Retweeted
                     </a>
@@ -173,6 +173,7 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
           <div className='flex flex-col items-center gap-2'>
             <UserTooltip modal={modal} {...tweetUserData}>
               <UserAvatar
+                userId={ownerId}
                 src={photoURL}
                 alt={name}
                 username={username}
@@ -188,21 +189,30 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
           </div>
           <div className='flex min-w-0 flex-col'>
             <div className='flex justify-between gap-2 text-light-secondary dark:text-dark-secondary'>
-              <div className='flex gap-1 truncate xs:overflow-visible xs:whitespace-normal'>
-                <UserTooltip modal={modal} {...tweetUserData}>
-                  <UserName
-                    name={name}
-                    username={username}
-                    verified={verified}
-                    className='text-light-primary dark:text-dark-primary'
-                  />
-                </UserTooltip>
-                <UserTooltip modal={modal} {...tweetUserData}>
-                  <UserUsername username={username} />
-                </UserTooltip>
-                <TweetDate tweetLink={tweetLink} createdAt={createdAt} />
+              {/* Le nom long se réduit avec des « … » ; le pseudo et l'heure
+                  gardent leur place et restent toujours lisibles. */}
+              <div className='flex min-w-0 gap-1'>
+                <div className='flex min-w-0'>
+                  <UserTooltip modal={modal} {...tweetUserData}>
+                    <UserName
+                      name={name}
+                      username={username}
+                      verified={verified}
+                      className='min-w-0 truncate text-light-primary dark:text-dark-primary'
+                    />
+                  </UserTooltip>
+                </div>
+                <div className='flex shrink-0 items-center gap-1'>
+                  <UserTooltip modal={modal} {...tweetUserData}>
+                    <UserUsername
+                      username={username}
+                      className='max-w-[10rem] truncate'
+                    />
+                  </UserTooltip>
+                  <TweetDate tweetLink={tweetLink} createdAt={createdAt} />
+                </div>
               </div>
-              <div className='px-4'>
+              <div className='flex items-center'>
                 {!modal && (
                   <TweetActions
                     isOwner={isOwner}
@@ -287,19 +297,12 @@ export const Tweet = forwardRef<HTMLElement, TweetProps>(function Tweet(
                 <TweetStats
                   reply={reply}
                   userId={userId}
-                  isOwner={isOwner}
                   tweetId={tweetId}
                   userLikes={userLikes}
                   userReplies={userReplies}
                   userRetweets={safeRetweets}
                   views={views}
                   openModal={modal ? undefined : openModal}
-                  text={text}
-                  name={name}
-                  username={username}
-                  photoURL={photoURL}
-                  previewImage={images?.[0]?.src}
-                  authorId={ownerId}
                 />
               )}
             </div>

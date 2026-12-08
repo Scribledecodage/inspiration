@@ -63,7 +63,7 @@ export function TrendingPeople(): JSX.Element {
               showUsers ? '' : 'pb-2'
             }`}
           >
-            <h2 className='text-xl font-bold'>Utilisateurs sur le site</h2>
+            <h2 className='section-title'>Utilisateurs sur le site</h2>
             <button
               className='accent-tab shrink-0 rounded-full p-2 text-light-secondary transition
                          hover:bg-light-secondary/10 hover:text-light-primary

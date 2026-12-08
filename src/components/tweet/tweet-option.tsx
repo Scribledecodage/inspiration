@@ -10,6 +10,8 @@ type TweetOption = {
   move?: number;
   stats?: number;
   iconName: IconName;
+  /** Icône pleine (cœur aimé, repost actif). */
+  solid?: boolean;
   disabled?: boolean;
   /** Masque le compteur pour les options qui n'en ont pas (ex. Signaler). */
   hideStats?: boolean;
@@ -23,6 +25,7 @@ export function TweetOption({
   tip,
   move,
   stats,
+  solid,
   disabled,
   iconName,
   hideStats,
@@ -45,13 +48,14 @@ export function TweetOption({
     >
       <i
         className={cn(
-          'relative rounded-full p-2 not-italic group-focus-visible:ring-2',
+          'relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full p-1 not-italic transition-colors group-hover:bg-light-primary/10 dark:group-hover:bg-dark-primary/10 group-focus-visible:ring-2',
           iconClassName
         )}
       >
         <MaterialIcon
-          className={viewTweet ? 'h-6 w-6' : 'h-5 w-5'}
+          className='h-5 w-5'
           iconName={iconName}
+          solid={solid}
         />
         <ToolTip tip={tip} />
       </i>

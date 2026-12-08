@@ -12,7 +12,6 @@ import { Modal } from '@components/modal/modal';
 import { StatusAvatarImage } from './status-avatar';
 import type { StatusGroup } from '@lib/hooks/useStatuses';
 import type { Status, StatusMedia } from '@lib/types/status';
-import { useDragControls } from 'framer-motion';
 import type { PanInfo } from 'framer-motion';
 
 /** Durée d'affichage d'une photo / d'un texte (ms). */
@@ -106,7 +105,6 @@ export function StatusViewer({
   const [paused, setPaused] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const menuDragControls = useDragControls();
   const [deleting, setDeleting] = useState(false);
 
   /* Deux pauses possibles : le doigt posé sur l'écran (pausedRef) et le
@@ -501,7 +499,7 @@ export function StatusViewer({
           'relative flex w-full flex-col overflow-hidden bg-black',
           expanded
             ? 'fixed inset-0 h-full max-h-none w-full max-w-none rounded-none'
-            : 'h-[100dvh] max-w-md rounded-none xs:h-[88vh] xs:rounded-md'
+            : 'h-[100dvh] max-w-md rounded-none xs:h-[88vh] xs:rounded-2xl'
         )}
         open
         closeModal={onClose}
@@ -760,7 +758,6 @@ export function StatusViewer({
         className='flex items-end justify-center'
         modalClassName='w-full max-w-md rounded-t-2xl bg-main-background p-4 pb-6'
         drag='y'
-        dragControls={menuDragControls}
         dragListener={false}
         dragElastic={0.5}
         dragMomentum={true}
@@ -771,14 +768,6 @@ export function StatusViewer({
         closeModal={(): void => setMenuOpen(false)}
       >
         <div className='flex w-full flex-col gap-1'>
-          <button
-            aria-label='Faire glisser pour fermer le menu du statut'
-            className='flex w-full touch-none justify-center py-3'
-            onPointerDown={(event) => menuDragControls.start(event.nativeEvent)}
-            type='button'
-          >
-            <span className='h-1 w-8 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-          </button>
           <button
             className='accent-tab flex items-center gap-3 rounded-xl p-4 text-left font-bold text-accent-red transition hover:bg-light-primary/10 dark:hover:bg-dark-primary/10'
             type='button'

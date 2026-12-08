@@ -10,13 +10,13 @@ import type { TweetProps } from '@components/tweet/tweet';
    l'écran (mêmes réglages que la fenêtre « Écrire »). Sur ordinateur, elle
    reste une fenêtre centrée. */
 const sheetAnimation: Variants = {
-  initial: { opacity: 0, y: '100%' },
+  initial: { y: '100%' },
   animate: {
     opacity: 1,
     y: 0,
     transition: { type: 'spring', damping: 30, stiffness: 300 }
   },
-  exit: { opacity: 0, y: '100%', transition: { duration: 0.2 } }
+  exit: { y: '100%', transition: { duration: 0.2 } }
 };
 
 type TweetReplyModalProps = {
@@ -57,9 +57,7 @@ export function TweetReplyModal({
       <Input
         modal
         replyModal
-        sheetHandle
-        dragControls={dragControls}
-        parent={{ id: tweet.id, username: tweet.user.username }}
+        parent={{ id: tweet.id, username: tweet.user?.username ?? '' }}
         closeModal={closeModal}
       >
         <Tweet modal parentTweet {...tweet} />

@@ -1,10 +1,8 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 
-import { useState, useEffect, createContext, useContext } from 'react';
+import { useState, useEffect, useRef, createContext, useContext } from 'react';
 import { updateUserTheme, updateUserData } from '@lib/firebase/utils';
-import { avatarFrameOptions } from '@lib/avatar-shape';
 import { DEFAULT_FONT, fontStacks, normalizeFont } from '@lib/fonts';
-import { setDesktopTransparency } from '@lib/desktop';
 import { useAuth } from './auth-context';
 import type { ReactNode, ChangeEvent } from 'react';
 import type {
@@ -18,19 +16,25 @@ import type {
 type ThemeContext = {
   theme: Theme;
   accent: Accent;
+  /** Couleur libre (hex) quand accent vaut « custom ». */
+  customAccent: string | null;
+  /** Les réglages suivent-ils le compte sur tous les appareils ? */
+  syncEnabled: boolean;
+  /** L'icône du site reprend-elle la couleur d'accent choisie ? */
+  brandTint: boolean;
   font: FontType;
   avatarShape: AvatarShape;
   avatarFrame: AvatarFrame;
-  /** Fond de la fenêtre transparent et flouté (application de bureau). */
-  transparentWindow: boolean;
   changeTheme: ({ target: { value } }: ChangeEvent<HTMLInputElement>) => void;
   changeAccent: ({ target: { value } }: ChangeEvent<HTMLInputElement>) => void;
   setTheme: (theme: Theme) => void;
   setAccent: (accent: Accent) => void;
+  setCustomAccent: (color: string | null) => void;
+  setSyncEnabled: (enabled: boolean) => void;
+  setBrandTint: (enabled: boolean) => void;
   setFont: (font: FontType) => void;
   setAvatarShape: (shape: AvatarShape) => void;
   setAvatarFrame: (frame: AvatarFrame) => void;
-  setTransparentWindow: (enabled: boolean) => void;
 };
 
 export const ThemeContext = createContext<ThemeContext | null>(null);
@@ -97,12 +101,24 @@ function applyTheme(theme: Theme): void {
   localStorage.setItem('theme', theme);
 }
 
-function applyAccent(accent: Accent): void {
+/* « #rrggbb » → triplet « r g b » utilisé par les variables CSS. */
+function hexToRgbTriplet(hex: string): string | null {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!match) return null;
+
+  const value = parseInt(match[1], 16);
+  return `${(value >> 16) & 255} ${(value >> 8) & 255} ${value & 255}`;
+}
+
+function applyAccent(accent: Accent, customAccent?: string | null): void {
   if (typeof document === 'undefined') return;
+
+  const custom =
+    accent === 'custom' && customAccent ? hexToRgbTriplet(customAccent) : null;
 
   document.documentElement.style.setProperty(
     '--main-accent',
-    `var(--accent-${accent})`
+    custom ?? `var(--accent-${accent === 'custom' ? 'blue' : accent})`
   );
   localStorage.setItem('accent', accent);
 }
@@ -114,7 +130,6 @@ function applyFont(font: FontType): void {
   const stack = fontStacks[font];
 
   root.style.setProperty('--font-main', stack);
-  root.style.setProperty('--font-title', stack);
   localStorage.setItem('font', font);
 }
 
@@ -124,10 +139,12 @@ const availableAccents: Accent[] = [
   'pink',
   'purple',
   'red',
-  'green'
+  'green',
+  'orange'
 ];
 
 function normalizeAccent(accent: string | null | undefined): Accent {
+  if (accent === 'custom') return 'custom';
   if (availableAccents.includes(accent as Accent)) return accent as Accent;
 
   /* Anciennes couleurs retirées : le jaune, l'orange et le cyan manquaient
@@ -144,59 +161,45 @@ function setInitialAccent(): Accent {
   return normalizeAccent(localStorage.getItem('accent'));
 }
 
+function setInitialCustomAccent(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('customAccent') || null;
+}
+
+function setInitialSync(): boolean {
+  if (typeof window === 'undefined') return true;
+  return localStorage.getItem('theme-sync') !== '0';
+}
+
+/* L'icône du site suit la couleur d'accent par défaut ; l'interrupteur
+   d'Apparence permet de revenir à ses couleurs d'origine. */
+function setInitialBrandTint(): boolean {
+  if (typeof window === 'undefined') return true;
+  return localStorage.getItem('brand-tint') !== '0';
+}
+
 function setInitialFont(): FontType {
   if (typeof window === 'undefined') return DEFAULT_FONT;
   return normalizeFont(localStorage.getItem('font'));
 }
 
-/* Formes encore proposées aujourd'hui. Toutes les anciennes (fleur, nuage,
-   ovale, rosette, carré arrondi, étoile, pentagone, décagone, triangle…)
-   deviennent le carré : les profils enregistrés avant le changement gardent
-   ainsi une forme cohérente. */
-const avatarShapes: AvatarShape[] = [
-  'circle',
-  'square',
-  'squircle',
-  'heart',
-  'diamond',
-  'hexagon'
-];
-
-function normalizeAvatarShape(
-  shape: AvatarShape | null | undefined
-): AvatarShape {
-  if (!shape) return 'circle';
-  return avatarShapes.includes(shape) ? shape : 'square';
+/* Les photos de profil sont toujours rondes, sans cadre. On ignore donc les
+   anciennes préférences enregistrées (forme, décoration) : elles sont
+   remplacées par le rond dès l'ouverture de l'application. */
+function normalizeAvatarShape(_shape?: AvatarShape | null): AvatarShape {
+  return 'circle';
 }
 
 function setInitialAvatarShape(): AvatarShape {
-  if (typeof window === 'undefined') return 'circle';
-  const savedShape = localStorage.getItem('avatarShape') as AvatarShape | null;
-  return normalizeAvatarShape(savedShape);
+  return 'circle';
 }
 
-/* Cadres encore proposés : « aucun » et les décorations d'avatar. Tous les
-   anciens cadres (halo, anneau, double, dégradé, pointillé, néon, or) ne
-   dessinent plus rien. */
-function normalizeAvatarFrame(
-  frame: AvatarFrame | null | undefined
-): AvatarFrame {
-  return avatarFrameOptions.some(([frameKey]) => frameKey === frame)
-    ? (frame as AvatarFrame)
-    : 'none';
+function normalizeAvatarFrame(_frame?: AvatarFrame | null): AvatarFrame {
+  return 'none';
 }
 
 function setInitialAvatarFrame(): AvatarFrame {
-  if (typeof window === 'undefined') return 'none';
-  const savedFrame = localStorage.getItem('avatarFrame') as AvatarFrame | null;
-  return normalizeAvatarFrame(savedFrame);
-}
-
-/* Le fond transparent est une réglage de la machine : il n'est pas
-   enregistré sur le profil, il est seulement retenu ici. */
-function setInitialTransparentWindow(): boolean {
-  if (typeof window === 'undefined') return false;
-  return localStorage.getItem('fondTransparent') === '1';
+  return 'none';
 }
 
 export function ThemeContextProvider({
@@ -204,6 +207,11 @@ export function ThemeContextProvider({
 }: ThemeContextProviderProps): JSX.Element {
   const [theme, setTheme] = useState<Theme>(setInitialTheme);
   const [accent, setAccent] = useState<Accent>(setInitialAccent);
+  const [customAccent, setCustomAccentState] = useState<string | null>(
+    setInitialCustomAccent
+  );
+  const [syncEnabled, setSyncEnabledState] = useState<boolean>(setInitialSync);
+  const [brandTint, setBrandTintState] = useState<boolean>(setInitialBrandTint);
   const [font, setFont] = useState<FontType>(setInitialFont);
   const [avatarShape, setAvatarShape] = useState<AvatarShape>(
     setInitialAvatarShape
@@ -211,27 +219,73 @@ export function ThemeContextProvider({
   const [avatarFrame, setAvatarFrame] = useState<AvatarFrame>(
     setInitialAvatarFrame
   );
-  const [transparentWindow, setTransparentWindowState] = useState<boolean>(
-    setInitialTransparentWindow
-  );
 
   const { user } = useAuth();
   const {
     id: userId,
     theme: userTheme,
     accent: userAccent,
+    customAccent: userCustomAccent,
     avatarShape: userAvatarShape,
     avatarFrame: userAvatarFrame,
-    customFont: userCustomFont
+    customFont: userCustomFont,
+    themeSync: userThemeSync
   } = user ?? {};
 
+  /* Le thème et la couleur ne sont lus sur le profil qu'une fois par
+     connexion : sinon chaque enregistrement déclenche un nouveau
+     chargement, et l'ambiance bascule toute seule entre deux valeurs. */
+  const loadedThemeUser = useRef<string | null>(null);
+  const loadedAccentUser = useRef<string | null>(null);
+  const loadedSyncUser = useRef<string | null>(null);
+  const previousUserId = useRef<string | null>(user?.id ?? null);
+
+  /* Déconnexion : on quitte l'ambiance du compte et on revient au style de
+     base. Les choix du compte ne restent pas collés au visiteur suivant. */
   useEffect(() => {
-    if (user && userTheme) setTheme(normalizeTheme(userTheme));
-  }, [userId, userTheme]);
+    const currentUserId = user?.id ?? null;
+
+    if (previousUserId.current && !currentUserId) {
+      loadedThemeUser.current = null;
+      loadedAccentUser.current = null;
+      setAccent('blue');
+      setCustomAccentState(null);
+    }
+
+    previousUserId.current = currentUserId;
+  }, [userId]);
 
   useEffect(() => {
-    if (user && userAccent) setAccent(normalizeAccent(userAccent));
-  }, [userId, userAccent]);
+    if (!user || loadedThemeUser.current === user.id) return;
+    loadedThemeUser.current = user.id;
+    if (userTheme) setTheme(normalizeTheme(userTheme));
+  }, [userId, userTheme]);
+
+  /* Synchronisation en temps réel : quand un autre appareil change le thème,
+     la couleur ou la police, le profil arrive ici par l'écoute Firestore et
+     l'interface se met à jour sans rechargement. */
+  useEffect(() => {
+    if (!user || !syncEnabled || !userTheme) return;
+    const next = normalizeTheme(userTheme);
+    setTheme((current) => (current === next ? current : next));
+  }, [userId, userTheme, syncEnabled]);
+
+  useEffect(() => {
+    if (!user || loadedAccentUser.current === user.id) return;
+    loadedAccentUser.current = user.id;
+    if (userAccent) setAccent(normalizeAccent(userAccent));
+    if (userCustomAccent) setCustomAccentState(userCustomAccent);
+  }, [userId, userAccent, userCustomAccent]);
+
+  useEffect(() => {
+    if (!user || !syncEnabled || !userAccent) return;
+    const next = normalizeAccent(userAccent);
+    setAccent((current) => (current === next ? current : next));
+    if (userCustomAccent)
+      setCustomAccentState((current) =>
+        current === userCustomAccent ? current : userCustomAccent
+      );
+  }, [userId, userAccent, userCustomAccent, syncEnabled]);
 
   useEffect(() => {
     if (user && userAvatarShape)
@@ -243,9 +297,37 @@ export function ThemeContextProvider({
       setAvatarFrame(normalizeAvatarFrame(userAvatarFrame));
   }, [userId, userAvatarFrame]);
 
+  /* Remet les anciens profils au rond : une seule écriture, seulement si le
+     document contient encore une ancienne forme ou un ancien cadre. */
+  useEffect(() => {
+    if (!user?.id) return;
+    if (userAvatarShape === 'circle' && userAvatarFrame === 'none') return;
+
+    void updateUserData(user.id, {
+      avatarShape: 'circle',
+      avatarFrame: 'none'
+    }).catch(() => undefined);
+  }, [userId, userAvatarShape, userAvatarFrame]);
+
   useEffect(() => {
     if (user && userCustomFont) setFont(normalizeFont(userCustomFont));
   }, [userId, userCustomFont]);
+
+  useEffect(() => {
+    if (!user || !syncEnabled || !userCustomFont) return;
+    const next = normalizeFont(userCustomFont);
+    setFont((current) => (current === next ? current : next));
+  }, [userId, userCustomFont, syncEnabled]);
+
+  /* Le choix de synchronisation suit le compte : sur un nouvel appareil, on
+     retrouve tout de suite le bon état de l'interrupteur. */
+  useEffect(() => {
+    if (!user || loadedSyncUser.current === user.id) return;
+    loadedSyncUser.current = user.id;
+    if (typeof userThemeSync !== 'boolean') return;
+    localStorage.setItem('theme-sync', userThemeSync ? '1' : '0');
+    setSyncEnabledState(userThemeSync);
+  }, [userId, userThemeSync]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -264,7 +346,13 @@ export function ThemeContextProvider({
   }, [theme]);
 
   useEffect(() => {
-    if (!user) return undefined;
+    if (
+      !user ||
+      !syncEnabled ||
+      loadedThemeUser.current !== user.id ||
+      loadedSyncUser.current !== user.id
+    )
+      return undefined;
 
     /* L'interface a déjà changé : on laisse simplement le temps au clic
        suivant avant d'enregistrer sur le profil. */
@@ -274,22 +362,28 @@ export function ThemeContextProvider({
     );
 
     return () => clearTimeout(timeoutId);
-  }, [userId, theme]);
+  }, [userId, theme, syncEnabled]);
 
   useEffect(() => {
-    applyAccent(accent);
-  }, [accent]);
+    applyAccent(accent, customAccent);
+  }, [accent, customAccent]);
 
   useEffect(() => {
-    if (!user) return undefined;
+    if (
+      !user ||
+      !syncEnabled ||
+      loadedAccentUser.current !== user.id ||
+      loadedSyncUser.current !== user.id
+    )
+      return undefined;
 
     const timeoutId = setTimeout(
-      () => void updateUserTheme(user.id, { accent }),
+      () => void updateUserTheme(user.id, { accent, customAccent }),
       400
     );
 
     return () => clearTimeout(timeoutId);
-  }, [userId, accent]);
+  }, [userId, accent, customAccent, syncEnabled]);
 
   useEffect(() => {
     applyFont(font);
@@ -297,39 +391,11 @@ export function ThemeContextProvider({
 
   useEffect(() => {
     const root = document.documentElement;
-    root.setAttribute('data-avatar-shape', avatarShape);
-    localStorage.setItem('avatarShape', avatarShape);
-
-    if (user?.id)
-      void updateUserData(user.id, { avatarShape }).catch(() => undefined);
-  }, [userId, avatarShape]);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    root.setAttribute('data-avatar-frame', avatarFrame);
-    localStorage.setItem('avatarFrame', avatarFrame);
-
-    if (user?.id)
-      void updateUserData(user.id, { avatarFrame }).catch(() => undefined);
-  }, [userId, avatarFrame]);
-
-  /* Le fond transparent : la classe CSS ouvre la fenêtre sur le bureau,
-     et l'application de bureau demande à Windows de flouer ce qui
-     derrière (comme la barre des tâches). */
-  useEffect(() => {
-    const root = document.documentElement;
-
-    root.classList.toggle('fond-transparent', transparentWindow);
-    localStorage.setItem('fondTransparent', transparentWindow ? '1' : '0');
-
-    /* La couleur de fond de l'application : Windows s'en sert pour
-       teinter le flou, sinon la fenêtre vire au gris. */
-    const background = getComputedStyle(root)
-      .getPropertyValue('--main-background')
-      .trim();
-
-    setDesktopTransparency(transparentWindow, background);
-  }, [transparentWindow]);
+    root.setAttribute('data-avatar-shape', 'circle');
+    root.setAttribute('data-avatar-frame', 'none');
+    localStorage.setItem('avatarShape', 'circle');
+    localStorage.setItem('avatarFrame', 'none');
+  }, []);
 
   const selectTheme = (newTheme: Theme): void => {
     applyTheme(newTheme);
@@ -337,8 +403,41 @@ export function ThemeContextProvider({
   };
 
   const selectAccent = (newAccent: Accent): void => {
-    applyAccent(newAccent);
+    applyAccent(newAccent, customAccent);
     setAccent(newAccent);
+  };
+
+  const selectCustomAccent = (color: string | null): void => {
+    localStorage.setItem('customAccent', color ?? '');
+    setCustomAccentState(color);
+    if (color) selectAccent('custom');
+  };
+
+  const selectSync = (enabled: boolean): void => {
+    localStorage.setItem('theme-sync', enabled ? '1' : '0');
+    setSyncEnabledState(enabled);
+
+    if (!user?.id) return;
+
+    /* Activer pousse tout de suite l'apparence actuelle sur le compte ;
+       désactiver ne fait que retenir le choix, sans toucher aux réglages. */
+    void updateUserTheme(
+      user.id,
+      enabled
+        ? {
+            theme,
+            accent,
+            customAccent,
+            customFont: font,
+            themeSync: true
+          }
+        : { themeSync: false }
+    ).catch(() => undefined);
+  };
+
+  const selectBrandTint = (enabled: boolean): void => {
+    localStorage.setItem('brand-tint', enabled ? '1' : '0');
+    setBrandTintState(enabled);
   };
 
   const changeTheme = ({
@@ -353,8 +452,8 @@ export function ThemeContextProvider({
     applyFont(newFont);
     setFont(newFont);
 
-    if (user?.id)
-      void updateUserData(user.id, { customFont: newFont }).catch(
+    if (user?.id && syncEnabled)
+      void updateUserTheme(user.id, { customFont: newFont }).catch(
         () => undefined
       );
   };
@@ -362,18 +461,22 @@ export function ThemeContextProvider({
   const value: ThemeContext = {
     theme,
     accent,
+    customAccent,
+    syncEnabled,
+    brandTint,
     font,
     avatarShape,
     avatarFrame,
-    transparentWindow,
     changeTheme,
     changeAccent,
     setTheme: selectTheme,
     setAccent: selectAccent,
+    setCustomAccent: selectCustomAccent,
+    setSyncEnabled: selectSync,
+    setBrandTint: selectBrandTint,
     setFont: handleSetFont,
     setAvatarShape,
-    setAvatarFrame,
-    setTransparentWindow: setTransparentWindowState
+    setAvatarFrame
   };
 
   return (

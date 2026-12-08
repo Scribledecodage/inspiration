@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { useState } from 'react';
 import cn from 'clsx';
 import { toast } from 'react-hot-toast';
-import { useDragControls } from 'framer-motion';
 import { useAuth } from '@lib/context/auth-context';
 import { useWindow } from '@lib/context/window-context';
 import { manageBookmark } from '@lib/firebase/utils';
@@ -73,13 +72,13 @@ function ShareTargetIcon({ target }: { target: ShareTarget }): JSX.Element {
 }
 
 const sheetAnimation: Variants = {
-  initial: { opacity: 0, y: '100%' },
+  initial: { y: '100%' },
   animate: {
     opacity: 1,
     y: 0,
     transition: { type: 'spring', damping: 30, stiffness: 300 }
   },
-  exit: { opacity: 0, y: '100%', transition: { duration: 0.2 } }
+  exit: { y: '100%', transition: { duration: 0.2 } }
 };
 
 const menuItemClass =
@@ -102,14 +101,13 @@ export function TweetShare({
   const { isMobile } = useWindow();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<'menu' | 'share'>('menu');
-  const dragControls = useDragControls();
 
   const tweetURL = `${siteURL}/tweet/${tweetId}`;
   const trimmedText = text?.trim() ?? '';
   const previewText = trimmedText ? trimmedText : 'Publication sans texte.';
   const shareText = trimmedText
     ? trimmedText
-    : 'Découvrez cette publication sur Inspiration.';
+    : 'Découvrez cette publication sur My Espace.';
   const shareBody = `${shareText}\n\n${tweetURL}`;
 
   const isApple =
@@ -171,7 +169,7 @@ export function TweetShare({
 
     try {
       await navigator.share({
-        title: 'Inspiration',
+        title: 'My Espace',
         text: shareText,
         url: tweetURL
       });
@@ -222,7 +220,7 @@ export function TweetShare({
       iconClassName: 'bg-[#EA4335] text-white',
       appIcon: '/icons/apps/gmail.webp',
       href: `https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent(
-        'Une publication sur Inspiration'
+        'Une publication sur My Espace'
       )}&body=${encodeURIComponent(shareBody)}`
     },
     {
@@ -285,7 +283,7 @@ export function TweetShare({
       iconClassName:
         'bg-light-primary/10 text-light-primary dark:bg-dark-primary/10 dark:text-dark-primary',
       href: `mailto:?subject=${encodeURIComponent(
-        'Une publication sur Inspiration'
+        'Une publication sur My Espace'
       )}&body=${encodeURIComponent(shareBody)}`
     },
     {
@@ -305,20 +303,17 @@ export function TweetShare({
         aria-haspopup='dialog'
         className={cn(
           `group relative flex items-center gap-1 p-0 outline-none
-           transition-none hover:text-accent-blue focus-visible:text-accent-blue`,
-          open && 'text-accent-blue'
+           transition-none hover:text-light-primary focus-visible:text-light-primary`,
+          open && 'text-light-primary'
         )}
         onClick={preventBubbling(openMenu)}
       >
         <i
-          className='relative rounded-full p-2 not-italic duration-200 group-hover:bg-accent-blue/10 
-                     group-focus-visible:bg-accent-blue/10 group-focus-visible:ring-2 
-                     group-focus-visible:ring-accent-blue/80 group-active:bg-accent-blue/20'
+          className='relative rounded-full p-2.5 not-italic duration-200 group-hover:bg-light-primary/10 
+                     group-focus-visible:bg-light-primary/10 group-focus-visible:ring-2 
+                     group-focus-visible:ring-light-primary/80 group-active:bg-light-primary/20'
         >
-          <MaterialIcon
-            className={viewTweet ? 'h-6 w-6' : 'h-5 w-5'}
-            iconName='ios_share'
-          />
+          <MaterialIcon className='h-6 w-6' iconName='share' />
           {!open && <ToolTip tip='Partager' />}
         </i>
       </Button>
@@ -331,7 +326,6 @@ export function TweetShare({
         closeOnBackdropClick
         modalAnimation={isMobile ? sheetAnimation : undefined}
         drag={isMobile ? 'y' : undefined}
-        dragControls={dragControls}
         dragListener={false}
         dragElastic={0.5}
         dragMomentum={true}
@@ -346,16 +340,6 @@ export function TweetShare({
         )}
         open={open}
       >
-        {isMobile && (
-          <button
-            aria-label='Faire glisser pour fermer le menu Partager'
-            className='flex w-full touch-none justify-center py-3'
-            onPointerDown={(event) => dragControls.start(event.nativeEvent)}
-            type='button'
-          >
-            <span className='h-1 w-8 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-          </button>
-        )}
         <header className='flex items-center gap-1 px-3 py-3'>
           {view === 'share' && (
             <Button
@@ -419,7 +403,7 @@ export function TweetShare({
               onClick={(): void => setView('share')}
             >
               <span className={tileClass}>
-                <MaterialIcon className='h-5 w-5' iconName='ios_share' />
+                <MaterialIcon className='h-6 w-6' iconName='share' />
               </span>
               <span className='min-w-0 flex-1'>Partager via…</span>
               <MaterialIcon

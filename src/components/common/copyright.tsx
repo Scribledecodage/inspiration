@@ -1,3 +1,5 @@
+import { BrandName } from './brand-name';
+
 /* Année de création du site : la fourchette se met à jour toute seule à chaque
    nouvelle année, plus besoin de la modifier à la main. */
 const START_YEAR = 2024;
@@ -16,7 +18,7 @@ export function Copyright({ className }: CopyrightProps): JSX.Element {
 
   return (
     <span className={className}>
-      © {years} Inspiration. Tous droits réservés.
+      © {years} <BrandName />. Tous droits réservés.
     </span>
   );
 }

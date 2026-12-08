@@ -1,11 +1,11 @@
-import Head from 'next/head';
+﻿import Head from 'next/head';
 import { siteURL } from '@lib/env';
 
-const shareTitle = 'Netblog — Des idées et des rencontres qui rapprochent';
+const shareTitle = 'My Espace — Des idées et des rencontres qui rapprochent';
 const shareDescription =
-  'Découvrez Inspiration : partagez vos idées, échangez autour de vos centres d’intérêt et rapprochez-vous des autres.';
+  'Découvrez My Espace : partagez vos idées, échangez autour de vos centres d’intérêt et rapprochez-vous des autres.';
 const siteOrigin = (siteURL || '').replace(/\/+$/, '');
-const shareImage = `${siteOrigin}/Discussion.jpg`;
+const shareImage = `${siteOrigin}/og-netblog.png`;
 
 export function AppHead(): JSX.Element {
   return (
@@ -21,7 +21,7 @@ export function AppHead(): JSX.Element {
       />
       <meta name='description' content={shareDescription} key='description' />
       <meta property='og:type' content='website' key='og:type' />
-      <meta property='og:site_name' content='Inspiration' key='og:site_name' />
+      <meta property='og:site_name' content='My Espace' key='og:site_name' />
       <meta property='og:title' content={shareTitle} key='og:title' />
       <meta
         property='og:description'
@@ -29,11 +29,11 @@ export function AppHead(): JSX.Element {
         key='og:description'
       />
       <meta property='og:image' content={shareImage} key='og:image' />
-      <meta property='og:image:width' content='612' key='og:image:width' />
-      <meta property='og:image:height' content='436' key='og:image:height' />
+      <meta property='og:image:width' content='1200' key='og:image:width' />
+      <meta property='og:image:height' content='630' key='og:image:height' />
       <meta
         property='og:image:alt'
-        content='Illustration de personnes qui échangent sur Inspiration'
+        content='Logo My Espace et sa baseline : des idées et des rencontres qui rapprochent'
         key='og:image:alt'
       />
       <meta
@@ -50,10 +50,9 @@ export function AppHead(): JSX.Element {
       <meta name='twitter:image' content={shareImage} key='twitter:image' />
       <meta
         name='twitter:image:alt'
-        content='Illustration de personnes qui échangent sur Inspiration'
+        content='Logo My Espace et sa baseline : des idées et des rencontres qui rapprochent'
         key='twitter:image:alt'
       />
-      <link rel='icon' type='image/png' href='/LogoSite.png' />
       <link rel='manifest' href='/site.webmanifest' key='site-manifest' />
     </Head>
   );

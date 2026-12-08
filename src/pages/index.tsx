@@ -1,23 +1,26 @@
-import { AuthLayout } from '@components/layout/auth-layout';
-import { SEO } from '@components/common/seo';
-import { LoginMain } from '@components/login/login-main';
-import { LoginFooter } from '@components/login/login-footer';
+﻿import { useEffect } from 'react';
+import { useRouter } from 'next/router';
 import type { ReactElement, ReactNode } from 'react';
 
-export default function Login(): JSX.Element {
+/* La page d'accueil est le site lui-même : plus d'écran d'inscription
+   séparé. Sans compte, on arrive sur le fil (Accueil), avec un message qui
+   propose de s'inscrire ou de se connecter. */
+export default function Index(): JSX.Element {
+  const { replace } = useRouter();
+
+  useEffect(() => {
+    void replace('/home');
+  }, [replace]);
+
   return (
-    <div className='grid min-h-screen grid-rows-[minmax(0,1fr),auto] bg-white text-light-primary lg:h-screen lg:min-h-0 lg:overflow-hidden'>
-      <SEO
-        title='Netblog — Des idées et des rencontres qui rapprochent'
-        description='Découvrez Inspiration : partagez vos idées, échangez autour de vos centres d’intérêt et rapprochez-vous des autres.'
-        image='/Discussion.jpg'
+    <main className='flex min-h-screen items-center justify-center bg-main-background'>
+      <span
+        aria-label='Chargement'
+        className='h-8 w-8 animate-spin rounded-full border-2 border-light-line-reply border-t-main-accent dark:border-dark-line-reply'
+        role='status'
       />
-      <LoginMain />
-      <LoginFooter />
-    </div>
+    </main>
   );
 }
 
-Login.getLayout = (page: ReactElement): ReactNode => (
-  <AuthLayout>{page}</AuthLayout>
-);
+Index.getLayout = (page: ReactElement): ReactNode => page;

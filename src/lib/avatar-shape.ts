@@ -77,33 +77,23 @@ const frameDecorationSrc: Partial<Record<AvatarFrame, string>> = {
   hailey: 'https://img.avatardecoration.com/decorations/hailey.png'
 };
 
-/* Masques daisyUI : ils s'appliquent au conteneur, qui découpe donc à la fois
-   la photo et l'avatar de repli placé derrière. Le squircle a son propre
-   masque : celui de la bibliothèque est presque un rond, invisible à cette
-   taille (voir « .avatar-squircle » dans les styles). */
-const shapeMaskClass: Partial<Record<AvatarShape, string>> = {
-  square: 'dy-mask dy-mask-square',
-  squircle: 'avatar-squircle',
-  heart: 'dy-mask dy-mask-heart',
-  diamond: 'dy-mask dy-mask-diamond',
-  hexagon: 'dy-mask dy-mask-hexagon-2'
-};
-
-/* Anciennes formes : elles donnent le carré (net, sans coins arrondis). */
-const legacyShapeClass = 'dy-mask dy-mask-square';
-
 /* Classe à poser sur le conteneur de l'avatar (celui qui porte le masque,
-   jamais la photo directement). */
-export function getAvatarShapeClass(shape?: AvatarShape): string {
-  if (!shape || shape === 'circle') return 'avatar-circle';
-  return shapeMaskClass[shape] ?? legacyShapeClass;
+   jamais la photo directement).
+
+   Les photos de profil sont désormais toujours rondes. On conserve les
+   anciennes formes dans le type et dans les champs Firestore, mais elles ne
+   sont plus dessinées : un ancien profil en cœur ou en losange redevient
+   immédiatement rond, sans migration manuelle. */
+export function getAvatarShapeClass(_shape?: AvatarShape): string {
+  return 'avatar-circle';
 }
 
-/* Adresse de la décoration d'avatar choisie (aucune si le cadre est vide). */
+/* Plus aucune décoration d'avatar n'est affichée : seule la photo ronde
+   reste. */
 export function getAvatarFrameDecoration(
-  frame?: AvatarFrame
+  _frame?: AvatarFrame
 ): string | undefined {
-  return frame ? frameDecorationSrc[frame] : undefined;
+  return undefined;
 }
 
 /* Nom du cadre affiché (celui de la liste, sinon « Aucun »). */
@@ -116,6 +106,6 @@ export function getAvatarFrameLabel(frame?: AvatarFrame): string {
 /* La forme est-elle découpée par un masque (et non un simple rond) ? Les
    formes masquées ne supportent ni bordure ni fond supplémentaires : ils
    seraient découpés et laisseraient des vides autour de la photo. */
-export function isMaskedAvatarShape(shape?: AvatarShape): boolean {
-  return getAvatarShapeClass(shape) !== 'avatar-circle';
+export function isMaskedAvatarShape(_shape?: AvatarShape): boolean {
+  return false;
 }

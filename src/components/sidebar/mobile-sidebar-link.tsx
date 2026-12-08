@@ -2,8 +2,9 @@ import Link from 'next/link';
 import Image from 'next/image';
 import cn from 'clsx';
 import { preventBubbling } from '@lib/utils';
-import { getAvatarSrc } from '@lib/media';
+import { getAvatarSrc, hasCustomAvatar } from '@lib/media';
 import { MaterialIcon } from '@components/ui/material-icon';
+import { DefaultAvatar } from '@components/user/default-avatar';
 import {
   getAvatarShapeClass,
   getAvatarFrameDecoration
@@ -31,7 +32,10 @@ export function MobileSidebarLink({
   avatarSrc,
   gender,
   shape,
-  frame
+  frame,
+  compose,
+  appearance,
+  auth
 }: MobileSidebarLinkProps): JSX.Element {
   const frameDecoration = getAvatarFrameDecoration(frame);
 
@@ -45,46 +49,71 @@ export function MobileSidebarLink({
           bottom ? 'gap-2 p-1.5 text-base' : 'gap-4 p-2 text-xl',
           disabled && 'cursor-not-allowed'
         )}
-        onClick={disabled ? preventBubbling() : closeMenu}
+        onClick={
+          compose
+            ? preventBubbling(() => {
+                window.dispatchEvent(new CustomEvent('netblog:compose'));
+                closeMenu?.();
+              })
+            : appearance
+            ? preventBubbling(() => {
+                window.dispatchEvent(new CustomEvent('netblog:appearance'));
+                closeMenu?.();
+              })
+            : auth
+            ? preventBubbling(() => {
+                window.dispatchEvent(
+                  new CustomEvent('netblog:auth', { detail: 'signIn' })
+                );
+                closeMenu?.();
+              })
+            : disabled
+            ? preventBubbling()
+            : closeMenu
+        }
       >
         {avatarSrc !== undefined ? (
-          <span className='relative flex shrink-0 items-center justify-center'>
-            {/* Même structure que `UserAvatar` : la forme est portée par le
-               conteneur (le masque y découpe aussi la photo). Le cadre, lui,
-               est posé autour de la photo : il ne doit pas être découpé par
-               la forme. */}
-            <span
-              className={cn(
-                'relative block overflow-hidden bg-main-search-background',
-                bottom ? 'h-5 w-5' : 'h-8 w-8',
-                getAvatarShapeClass(shape ?? 'circle')
+          hasCustomAvatar(avatarSrc) ? (
+            <span className='relative flex shrink-0 items-center justify-center'>
+              {/* Même structure que `UserAvatar` : la forme est portée par le
+                 conteneur (le masque y découpe aussi la photo). Le cadre, lui,
+                 est posé autour de la photo : il ne doit pas être découpé par
+                 la forme. */}
+              <span
+                className={cn(
+                  'relative block overflow-hidden bg-main-search-background',
+                  bottom ? 'h-5 w-5' : 'h-8 w-8',
+                  getAvatarShapeClass(shape ?? 'circle')
+                )}
+                style={{
+                  backgroundImage: `url("${getAvatarSrc('', gender)}")`,
+                  backgroundPosition: 'center',
+                  backgroundSize: 'cover'
+                }}
+              >
+                <Image
+                  className='block h-full w-full object-cover'
+                  src={getAvatarSrc(avatarSrc, gender)}
+                  alt=''
+                  width={bottom ? 20 : 32}
+                  height={bottom ? 20 : 32}
+                  aria-hidden='true'
+                />
+              </span>
+              {frameDecoration && (
+                <img
+                  alt=''
+                  className='pointer-events-none absolute inset-0 h-full w-full object-contain'
+                  draggable={false}
+                  height={bottom ? 20 : 32}
+                  src={frameDecoration}
+                  width={bottom ? 20 : 32}
+                />
               )}
-              style={{
-                backgroundImage: `url("${getAvatarSrc('', gender)}")`,
-                backgroundPosition: 'center',
-                backgroundSize: 'cover'
-              }}
-            >
-              <Image
-                className='block h-full w-full object-cover'
-                src={getAvatarSrc(avatarSrc, gender)}
-                alt=''
-                width={bottom ? 20 : 32}
-                height={bottom ? 20 : 32}
-                aria-hidden='true'
-              />
             </span>
-            {frameDecoration && (
-              <img
-                alt=''
-                className='pointer-events-none absolute inset-0 h-full w-full object-contain'
-                draggable={false}
-                height={bottom ? 20 : 32}
-                src={frameDecoration}
-                width={bottom ? 20 : 32}
-              />
-            )}
-          </span>
+          ) : (
+            <DefaultAvatar size={bottom ? 20 : 32} />
+          )
         ) : iconSrc ? (
           <Image
             className={cn(

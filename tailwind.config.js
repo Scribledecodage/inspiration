@@ -14,7 +14,7 @@ module.exports = {
       fontFamily: {
         sans: ['var(--font-main)', 'Inter', 'system-ui', 'sans-serif'],
         title: ['var(--font-title)', 'Inter', 'system-ui', 'sans-serif'],
-        brand: ['Outfit', 'Manrope', 'sans-serif']
+        brand: ['DM Sans', 'Outfit', 'Manrope', 'sans-serif']
       },
       // prettier-ignore
       colors: {

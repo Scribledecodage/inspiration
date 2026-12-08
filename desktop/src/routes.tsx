@@ -45,6 +45,8 @@ import Terms from '@site/pages/terms';
 import Privacy from '@site/pages/privacy';
 import Cookies from '@site/pages/cookies';
 import Accessibility from '@site/pages/accessibility';
+import Help from '@site/pages/help';
+import Feedback from '@site/pages/feedback';
 import NotFound from '@site/pages/404';
 
 export const ROUTES: Route[] = [
@@ -114,6 +116,8 @@ export const ROUTES: Route[] = [
   { path: '/privacy', component: Privacy as Route['component'] },
   { path: '/cookies', component: Cookies as Route['component'] },
   { path: '/accessibility', component: Accessibility as Route['component'] },
+  { path: '/help', component: Help as Route['component'] },
+  { path: '/feedback', component: Feedback as Route['component'] },
   { path: '/404', component: NotFound as Route['component'] }
 ];
 

@@ -9,7 +9,7 @@ import { MaterialIcon } from '@components/ui/material-icon';
 import { Button } from '@components/ui/button';
 import { ToolTip } from '@components/ui/tooltip';
 import { Loading } from '@components/ui/loading';
-import { TrendingPeople } from './trending-people';
+import { SubscribeCard } from './subscribe-card';
 import type { MotionProps } from 'framer-motion';
 
 export const variants: MotionProps = {
@@ -17,6 +17,21 @@ export const variants: MotionProps = {
   animate: { opacity: 1 },
   transition: { duration: 0.8 }
 };
+
+/* Tendances de la colonne de droite (accueil). Liste fixe, en français, pour
+   donner tout de suite un aperçu de ce qui se discute sur le réseau. */
+const homeTrends: readonly string[] = [
+  'Programmes des streams d’Halloween',
+  'Un policier texan vient en aide à l’ICE',
+  'Les évêques catholiques prient pour Trump',
+  'Musk reconnaît avoir limité Starlink en Ukraine',
+  'Les derniers films vus sur Letterboxd',
+  'Le retour à l’heure d’hiver',
+  'Les créations de fans de Sonic',
+  'Pronostics de la semaine 7 en NFL',
+  'La tempête Bloel frappe le Royaume-Uni',
+  'Art Spiegelman et l’art généré par IA'
+];
 
 type AsideTrendsProps = {
   inTrendsPage?: boolean;
@@ -29,25 +44,54 @@ export function AsideTrends({ inTrendsPage }: AsideTrendsProps): JSX.Element {
 
   const { trends, location } = data ?? {};
 
-  if (!inTrendsPage) return <TrendingPeople />;
+  /* Accueil : carte « Abonnez-vous » puis tendances fixes. */
+  if (!inTrendsPage)
+    return (
+      <>
+        <SubscribeCard />
+        <section className='hover-animation rounded-2xl bg-main-sidebar-background'>
+          <div className='flex items-center justify-between px-3.5 pb-0.5 pt-2.5'>
+            <h2 className='section-title flex items-center gap-2'>
+              <MaterialIcon className='h-4 w-4' iconName='trend_up' />
+              Tendances
+            </h2>
+            <Button
+              className='group relative cursor-not-allowed p-1.5 hover:bg-accent-blue/10'
+              onClick={preventBubbling()}
+            >
+              <MaterialIcon
+                className='h-4 w-4 text-light-secondary dark:text-dark-secondary'
+                iconName='more_horiz'
+              />
+              <ToolTip tip='Plus' />
+            </Button>
+          </div>
+          <ol className='flex flex-col pb-1.5 pt-0.5'>
+            {homeTrends.slice(0, 6).map((label, index) => (
+              <li key={label}>
+                <Link href={`/search?q=${encodeURIComponent(label)}`}>
+                  <a className='hover-animation group flex gap-2 px-3.5 py-1 hover:bg-main-background/40'>
+                    <span className='w-3.5 shrink-0 text-[0.75rem] leading-snug text-light-secondary transition-colors group-hover:text-main-accent dark:text-dark-secondary'>
+                      {index + 1}.
+                    </span>
+                    <span className='text-[0.8rem] leading-snug text-light-primary transition-colors group-hover:text-main-accent dark:text-dark-primary'>
+                      {label}
+                    </span>
+                  </a>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </>
+    );
 
   return (
-    <section
-      className={cn(
-        !inTrendsPage &&
-          'hover-animation rounded-2xl bg-main-sidebar-background'
-      )}
-    >
+    <section className={cn(inTrendsPage && 'mt-0.5')}>
       {loading ? (
         <Loading />
       ) : trends ? (
-        <motion.div
-          className={cn('inner:px-4 inner:py-3', inTrendsPage && 'mt-0.5')}
-          {...variants}
-        >
-          {!inTrendsPage && (
-            <h2 className='text-xl font-extrabold'>Tendances pour vous</h2>
-          )}
+        <motion.div className='inner:px-4 inner:py-3' {...variants}>
           {trends.map(({ name, query, tweet_volume, url }) => (
             <Link href={url} key={query}>
               <a
@@ -83,16 +127,6 @@ export function AsideTrends({ inTrendsPage }: AsideTrendsProps): JSX.Element {
               </a>
             </Link>
           ))}
-          {!inTrendsPage && (
-            <Link href='/trends'>
-              <a
-                className='custom-button accent-tab hover-card block w-full rounded-2xl
-                           rounded-t-none text-center text-main-accent'
-              >
-                Afficher plus
-              </a>
-            </Link>
-          )}
         </motion.div>
       ) : (
         <Error />

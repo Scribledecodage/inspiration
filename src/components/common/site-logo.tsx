@@ -1,4 +1,4 @@
-import cn from 'clsx';
+﻿import cn from 'clsx';
 import { NextImage } from '@components/ui/next-image';
 
 type SiteLogoProps = {
@@ -14,8 +14,8 @@ export function SiteLogo({
 }: SiteLogoProps): JSX.Element {
   return (
     <NextImage
-      src='/LogoSite.png'
-      alt='Inspiration'
+      src='/MyEspace.png'
+      alt='My Espace'
       width={size}
       height={size}
       className={className}

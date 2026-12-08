@@ -65,6 +65,8 @@ export function ImageModal({
       media.onloadeddata = handleLoadingCompleted;
       media.onerror = handleLoadingCompleted;
     } else {
+      (media as HTMLImageElement).decoding = 'async';
+      (media as HTMLImageElement).fetchPriority = 'high';
       media.onload = handleLoadingCompleted;
       media.onerror = handleLoadingCompleted;
     }
@@ -124,12 +126,16 @@ export function ImageModal({
             <Loading iconClassName='w-20 h-20' />
           </motion.div>
         ) : (
-          <motion.div className='relative mx-auto' {...modal} key={src}>
+          <motion.div
+            className='relative mx-auto max-h-[50dvh] max-w-[85vw] xs:max-h-[55dvh] xs:max-w-[65vw]'
+            {...modal}
+            key={src}
+          >
             {isVideo ? (
-              <div className='group relative flex max-w-3xl'>
+              <div className='group relative flex max-h-[50dvh] max-w-[85vw] overflow-hidden rounded-2xl xs:max-h-[55dvh] xs:max-w-[65vw]'>
                 <video
                   className={cn(
-                    'max-h-[50vh] rounded-md object-contain md:max-h-[60vh]',
+                    'block max-h-[50dvh] max-w-[85vw] rounded-2xl object-contain xs:max-h-[55dvh] xs:max-w-[65vw]',
                     loading ? 'hidden' : 'block'
                   )}
                   src={src}
@@ -142,41 +148,16 @@ export function ImageModal({
                 </video>
               </div>
             ) : (
-              <picture className='group relative flex max-w-3xl'>
+              <picture className='group relative flex max-h-[50dvh] max-w-[85vw] overflow-hidden rounded-2xl xs:max-h-[55dvh] xs:max-w-[65vw]'>
                 <source srcSet={src} type='image/*' />
                 <img
-                  className='max-h-[75vh] rounded-md object-contain md:max-h-[80vh]'
+                  className='block max-h-[50dvh] max-w-[85vw] rounded-2xl object-contain xs:max-h-[55dvh] xs:max-w-[65vw]'
                   src={src}
                   alt={alt}
                   onClick={preventBubbling()}
                 />
-                <a
-                  className='trim-alt accent-tab absolute bottom-0 right-0 mx-2 mb-2 translate-y-4
-                             rounded-md bg-main-background/40 px-2 py-1 text-sm text-light-primary/80 opacity-0
-                             transition hover:bg-main-accent hover:text-white focus-visible:translate-y-0
-                             focus-visible:bg-main-accent focus-visible:text-white focus-visible:opacity-100
-                             group-hover:translate-y-0 group-hover:opacity-100 dark:text-dark-primary/80'
-                  href={src}
-                  target='_blank'
-                  rel='noreferrer'
-                  onClick={preventBubbling(null, true)}
-                >
-                  {alt}
-                </a>
               </picture>
             )}
-            <a
-              className='custom-underline absolute left-0 -bottom-7 font-medium text-light-primary/80
-                         decoration-transparent underline-offset-2 transition hover:text-light-primary hover:underline
-                         hover:decoration-light-primary focus-visible:text-light-primary dark:text-dark-primary/80 
-                         dark:hover:text-dark-primary dark:hover:decoration-dark-primary dark:focus-visible:text-dark-primary'
-              href={src}
-              target='_blank'
-              rel='noreferrer'
-              onClick={preventBubbling(null, true)}
-            >
-              Open original
-            </a>
           </motion.div>
         )}
       </AnimatePresence>

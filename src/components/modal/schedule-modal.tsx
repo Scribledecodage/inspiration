@@ -1,20 +1,19 @@
 import { useState } from 'react';
 import cn from 'clsx';
 import { useWindow } from '@lib/context/window-context';
-import { useDragControls } from 'framer-motion';
 import { Modal } from './modal';
 import { Button } from '@components/ui/button';
 import { MaterialIcon } from '@components/ui/material-icon';
 import type { Variants } from 'framer-motion';
 
 const sheetAnimation: Variants = {
-  initial: { opacity: 0, y: '100%' },
+  initial: { y: '100%' },
   animate: {
     opacity: 1,
     y: 0,
     transition: { type: 'spring', damping: 30, stiffness: 300 }
   },
-  exit: { opacity: 0, y: '100%', transition: { duration: 0.2 } }
+  exit: { y: '100%', transition: { duration: 0.2 } }
 };
 
 type ScheduleModalProps = {
@@ -29,7 +28,6 @@ export function ScheduleModal({
   onSchedule
 }: ScheduleModalProps): JSX.Element {
   const { width } = useWindow();
-  const dragControls = useDragControls();
 
   /* Sur téléphone et tablette, la fenêtre est une feuille collée au bas de
      l'écran ; sur grand écran, elle est centrée. */
@@ -68,25 +66,11 @@ export function ScheduleModal({
       open={open}
       closeModal={closeModal}
       drag={isSheet ? 'y' : undefined}
-      dragControls={dragControls}
       dragListener={false}
       onDragEnd={(_, info) => {
         if (isSheet && info.offset.y > 80) closeModal();
       }}
     >
-      {/* Barre fine : elle sert de poignée pour faire glisser la feuille vers
-          le bas et la refermer. */}
-      {isSheet && (
-        <button
-          aria-label='Faire glisser pour fermer la programmation'
-          className='flex w-full touch-none justify-center py-3'
-          onPointerDown={(event) => dragControls.start(event.nativeEvent)}
-          type='button'
-        >
-          <span className='h-1 w-10 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-        </button>
-      )}
-
       <div className='flex items-center justify-between border-b border-light-border px-4 py-3 dark:border-dark-border'>
         <h2 className='text-xl font-bold'>Programmer la publication</h2>
         <Button

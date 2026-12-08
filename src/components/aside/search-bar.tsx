@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+﻿import { useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import cn from 'clsx';
 import { MaterialIcon } from '@components/ui/material-icon';
@@ -38,7 +38,7 @@ export function SearchBar(): JSX.Element {
       onSubmit={handleSubmit}
     >
       <label
-        className='group flex items-center justify-between gap-4 rounded-full
+        className='group flex items-center justify-between gap-4 rounded-xl
                    bg-main-search-background px-4 py-2 transition focus-within:bg-main-background
                    focus-within:ring-2 focus-within:ring-main-accent'
       >
@@ -53,7 +53,7 @@ export function SearchBar(): JSX.Element {
           className='peer flex-1 bg-transparent outline-none 
                      placeholder:text-light-secondary dark:placeholder:text-dark-secondary'
           type='text'
-          placeholder='Rechercher sur Inspiration'
+          placeholder='Rechercher sur My Espace'
           ref={inputRef}
           value={inputValue}
           onChange={handleChange}

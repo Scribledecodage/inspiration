@@ -1,4 +1,4 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
+﻿import type { NextApiRequest, NextApiResponse } from 'next';
 
 /**
  * Réponse de l'assistant à une publication.
@@ -166,7 +166,7 @@ export default async function handler(
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`,
           'HTTP-Referer': process.env.NEXT_PUBLIC_URL ?? '',
-          'X-Title': 'Inspiration'
+          'X-Title': 'My Espace'
         },
         body: JSON.stringify({
           model,
@@ -175,7 +175,7 @@ export default async function handler(
             {
               role: 'system',
               content: [
-                `Tu es l'assistant d'Inspiration, un réseau social. Tu réponds en ${language}.`,
+                `Tu es l'assistant de My Espace, un réseau social. Tu réponds en ${language}.`,
                 showImage
                   ? 'La publication contient une image : commente-la, et réponds à ce qui est demandé.'
                   : 'Tu réponds à la publication qui te mentionne.',

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useDragControls } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { addDoc } from 'firebase/firestore';
 import cn from 'clsx';
 import { useAuth } from '@lib/context/auth-context';
@@ -36,13 +36,13 @@ const totalSteps = 3;
 const maxAttachmentSize = 8 * 1024 * 1024;
 
 const sheetAnimation: Variants = {
-  initial: { y: '100%', opacity: 0 },
+  initial: { y: '100%' },
   animate: {
     y: 0,
     opacity: 1,
     transition: { type: 'spring', damping: 30, stiffness: 300 }
   },
-  exit: { y: '100%', opacity: 0, transition: { duration: 0.2 } }
+  exit: { y: '100%', transition: { duration: 0.2 } }
 };
 
 const stepAnimation: Variants = {
@@ -206,7 +206,6 @@ export function ReportModal({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const dragControls = useDragControls();
 
   /* Sur téléphone, la feuille se tire vers le bas pour se refermer. */
   const handleDragEnd = (
@@ -351,7 +350,6 @@ export function ReportModal({
       modalAnimation={sheetAnimation}
       modalClassName='fixed inset-x-0 bottom-0 flex max-h-[92dvh] w-full flex-col overflow-y-auto overscroll-contain rounded-t-2xl border-t border-light-line-reply bg-main-background p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl dark:border-dark-line-reply xs:static xs:max-h-[88vh] xs:max-w-lg xs:rounded-xl xs:border xs:p-6'
       drag='y'
-      dragControls={dragControls}
       dragListener={false}
       dragElastic={0.5}
       dragMomentum={true}
@@ -359,15 +357,6 @@ export function ReportModal({
       dragConstraints={{ top: 0 }}
       onDragEnd={handleDragEnd}
     >
-      <button
-        aria-label='Faire glisser pour fermer la fenêtre de signalement'
-        className='-mt-2 flex w-full touch-none justify-center py-3 xs:hidden'
-        onPointerDown={(event) => dragControls.start(event.nativeEvent)}
-        type='button'
-      >
-        <span className='h-1 w-8 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-      </button>
-
       <StepIndicator step={step} />
 
       <div className='mb-4 mt-3 flex items-start justify-between gap-4'>
@@ -671,8 +660,8 @@ export function ReportModal({
                 )}
                 <p className='text-xs leading-5 text-light-secondary dark:text-dark-secondary'>
                   Une seule pièce jointe, 8 Mo maximum. Les fichiers envoyés
-                  restent dans l’espace privé d’Inspiration Inc. pour l’examen
-                  de la demande : ils ne sont jamais publiés.
+                  restent dans l’espace privé de My Espace Inc. pour l’examen de
+                  la demande : ils ne sont jamais publiés.
                 </p>
               </div>
 
@@ -743,7 +732,7 @@ export function ReportModal({
                 </h3>
                 <p className='mt-2 text-sm leading-6 text-light-secondary dark:text-dark-secondary'>
                   Le signalement a été enregistré et sera examiné par l’équipe
-                  d’Inspiration Inc. dans les meilleurs délais. Vous n’avez rien
+                  de My Espace Inc. dans les meilleurs délais. Vous n’avez rien
                   d’autre à faire : vous pouvez continuer à utiliser
                   l’application normalement.
                 </p>

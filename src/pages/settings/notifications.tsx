@@ -1,4 +1,4 @@
-import {
+﻿import {
   SettingsRow,
   SettingsSection,
   SettingsShell,
@@ -9,7 +9,7 @@ export default function SettingsNotificationsPage(): JSX.Element {
   return (
     <SettingsShell
       description='Choisissez les alertes que vous recevez et la façon dont elles vous sont envoyées.'
-      seoTitle='Notifications / Réglages / Netblog'
+      seoTitle='Notifications / Réglage / My Espace'
       title='Notifications'
     >
       <p className='rounded-xl border border-light-border bg-main-search-background/40 px-4 py-3 text-sm text-light-secondary dark:border-dark-border dark:text-dark-secondary'>
@@ -19,7 +19,7 @@ export default function SettingsNotificationsPage(): JSX.Element {
 
       <SettingsSection
         description='Alertes liées à votre compte et à vos publications.'
-        title='Sur Inspiration'
+        title='Sur My Espace'
       >
         <SettingsRow
           description='Réponses, mentions et nouvelles publications de vos abonnements'

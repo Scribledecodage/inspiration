@@ -1,4 +1,4 @@
-import { useRouter } from 'next/router';
+﻿import { useRouter } from 'next/router';
 import { ContactLink } from '@components/common/contact-link';
 import { SEO } from '@components/common/seo';
 import { MainContainer } from '@components/home/main-container';
@@ -12,8 +12,8 @@ export default function CookiesPage(): JSX.Element {
   return (
     <MainContainer>
       <SEO
-        title='Cookies et stockage local / Netblog'
-        description='Aucun cookie publicitaire : découvrez ce qu’Inspiration stocke réellement dans votre navigateur.'
+        title='Cookies et stockage local / My Espace'
+        description='Aucun cookie publicitaire : découvrez ce que My Espace stocke réellement dans votre navigateur.'
       />
       <MainHeader
         useActionButton
@@ -36,9 +36,9 @@ export default function CookiesPage(): JSX.Element {
         </header>
 
         <p className='text-light-secondary dark:text-dark-secondary'>
-          Cette page décrit précisément ce qu’Inspiration enregistre dans votre
+          Cette page décrit précisément ce que My Espace enregistre dans votre
           navigateur, à quoi cela sert et comment le supprimer. Elle est éditée
-          par Inspiration Inc.
+          par My Espace Inc.
         </p>
 
         <section className='space-y-3 border-b border-light-border pb-6 dark:border-dark-border'>
@@ -50,7 +50,7 @@ export default function CookiesPage(): JSX.Element {
               <strong className='text-light-primary dark:text-dark-primary'>
                 Aucun cookie publicitaire.
               </strong>{' '}
-              Inspiration n’affiche pas de publicité et ne dépose aucun traceur
+              My Espace n’affiche pas de publicité et ne dépose aucun traceur
               publicitaire ou de réseaux sociaux.
             </li>
             <li>
@@ -81,7 +81,7 @@ export default function CookiesPage(): JSX.Element {
             Ce qui est réellement enregistré sur votre appareil
           </h2>
           <p className='text-light-secondary dark:text-dark-secondary'>
-            Inspiration utilise le stockage local de votre navigateur
+            My Espace utilise le stockage local de votre navigateur
             (localStorage), et non des cookies, pour conserver :
           </p>
           <ul className='list-disc space-y-2 pl-5 text-light-secondary dark:text-dark-secondary'>
@@ -153,7 +153,7 @@ export default function CookiesPage(): JSX.Element {
             Services tiers contactés par votre navigateur
           </h2>
           <p className='text-light-secondary dark:text-dark-secondary'>
-            Bien qu’ils ne déposent pas de cookie d’Inspiration, certains
+            Bien qu’ils ne déposent pas de cookie de My Espace, certains
             contenus sont fournis par des services externes qui prennent
             connaissance de votre adresse IP au moment du chargement :
           </p>
@@ -178,7 +178,7 @@ export default function CookiesPage(): JSX.Element {
               </strong>{' '}
               — le stockage des images est interrogé par nos serveurs, et non
               directement par votre navigateur : les médias vous sont servis
-              depuis le domaine d’Inspiration.
+              depuis le domaine de My Espace.
             </li>
           </ul>
         </section>

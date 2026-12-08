@@ -20,7 +20,7 @@ export function SettingsFrame({ children }: SettingsFrameProps): JSX.Element {
   const isSettingsIndex = pathname === '/settings' && !asPath.includes('?');
 
   return (
-    <main className='flex min-h-[100dvh] w-full max-w-[1120px] flex-col self-start border-light-border/70 bg-main-background pb-28 dark:border-dark-border/70 xs:border-x xs:pb-12 lg:flex-row lg:pb-0'>
+    <main className='flex min-h-[100dvh] w-full max-w-6xl flex-col self-start border-light-border bg-main-background pb-28 dark:border-dark-border xs:border-x xs:pb-12 lg:flex-row lg:pb-0'>
       <SettingsNav
         className={cn(isSettingsIndex ? 'block' : 'hidden', 'lg:block')}
       />

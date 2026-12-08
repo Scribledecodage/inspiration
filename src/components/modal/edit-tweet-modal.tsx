@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useDragControls } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import cn from 'clsx';
@@ -41,13 +41,13 @@ const MAX_TEXT = 280;
 const MAX_FILES = 4;
 
 const sheetAnimation: Variants = {
-  initial: { y: '100%', opacity: 0 },
+  initial: { y: '100%' },
   animate: {
     y: 0,
     opacity: 1,
     transition: { type: 'spring', damping: 30, stiffness: 300 }
   },
-  exit: { y: '100%', opacity: 0, transition: { duration: 0.2 } }
+  exit: { y: '100%', transition: { duration: 0.2 } }
 };
 
 const stepAnimation: Variants = {
@@ -96,7 +96,6 @@ export function EditTweetModal({
   const { user } = useAuth();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const dragControls = useDragControls();
 
   const [step, setStep] = useState<Step>('text');
   const [text, setText] = useState('');
@@ -263,7 +262,6 @@ export function EditTweetModal({
       className='flex items-end justify-center p-0 xs:items-center xs:p-4'
       modalAnimation={sheetAnimation}
       drag='y'
-      dragControls={dragControls}
       dragListener={false}
       dragElastic={0.5}
       dragMomentum={true}
@@ -272,15 +270,6 @@ export function EditTweetModal({
       onDragEnd={handleDragEnd}
       modalClassName='fixed inset-x-0 bottom-0 flex max-h-[92dvh] w-full flex-col overflow-y-auto overscroll-contain rounded-t-2xl border-t border-light-line-reply bg-main-background p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl dark:border-dark-line-reply xs:static xs:max-h-[88vh] xs:max-w-lg xs:rounded-xl xs:border xs:p-6'
     >
-      <button
-        aria-label='Faire glisser pour fermer la fenêtre de modification'
-        className='-mt-2 flex w-full touch-none justify-center py-3 xs:hidden'
-        onPointerDown={(event) => dragControls.start(event.nativeEvent)}
-        type='button'
-      >
-        <span className='h-1 w-8 rounded-full bg-light-secondary/40 dark:bg-dark-secondary/50' />
-      </button>
-
       <StepIndicator step={stepIndex} />
 
       <div className='mb-4 mt-3 flex items-start justify-between gap-4'>

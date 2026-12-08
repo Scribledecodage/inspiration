@@ -40,9 +40,6 @@ export function useDocument<T>(
       return;
     }
 
-    setData(null);
-    setLoading(true);
-
     const populateUser = async (currentData: DataWithRef<T>): Promise<void> => {
       /* Le profil vient du cache : il n'est relu que s'il est absent ou
          périmé. */

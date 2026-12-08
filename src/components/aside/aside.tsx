@@ -1,5 +1,6 @@
 import { useWindow } from '@lib/context/window-context';
-import { AsideFooter } from './aside-footer';
+import { FeedLinks } from './feed-links';
+import { SearchBar } from './search-bar';
 import type { ReactNode } from 'react';
 
 type AsideProps = {
@@ -7,18 +8,16 @@ type AsideProps = {
   inTrendsPage?: boolean;
 };
 
-export function Aside({
-  children,
-  inTrendsPage
-}: AsideProps): JSX.Element | null {
+export function Aside({ children }: AsideProps): JSX.Element | null {
   const { width } = useWindow();
 
   if (width < 1024) return null;
 
   return (
-    <aside className='flex w-96 flex-col gap-4 px-4 py-3 pt-1'>
+    <aside className='aside-shell sticky top-0 flex max-h-[100dvh] w-96 flex-col gap-4 overflow-y-auto px-4 py-3'>
+      <SearchBar />
+      <FeedLinks />
       {children}
-      <AsideFooter inTrendsPage={inTrendsPage} />
     </aside>
   );
 }

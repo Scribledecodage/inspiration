@@ -50,7 +50,7 @@ export default function NotificationDetail(): JSX.Element {
 
   return (
     <MainContainer>
-      <SEO title={`${notif?.title ?? 'Notification'} / Netblog`} />
+      <SEO title={`${notif?.title ?? 'Notification'} / My Space`} />
       <MainHeader
         useMobileSidebar
         title={notif?.title ?? 'Notification'}
@@ -97,10 +97,10 @@ export default function NotificationDetail(): JSX.Element {
 
                 <section className='flex flex-col gap-3'>
                   <h2 className='text-lg font-bold text-light-primary dark:text-dark-primary'>
-                    Bienvenue sur Inspiration
+                    Bienvenue sur My Space
                   </h2>
                   <p className='text-[15px] leading-relaxed text-light-primary dark:text-dark-primary'>
-                    Nous sommes ravis de vous accueillir. Inspiration est un
+                    Nous sommes ravis de vous accueillir. My Space est un
                     réseau social pensé pour partager vos idées, vos passions et
                     vos moments, dans un espace simple, rapide et respectueux.
                     Ce guide vous aidera à prendre vos marques en quelques
@@ -169,7 +169,7 @@ export default function NotificationDetail(): JSX.Element {
 
                 <p className='text-sm text-light-secondary dark:text-dark-secondary'>
                   Besoin d’aide ? Consultez les paramètres ou contactez-nous.
-                  Bonne exploration sur Inspiration !
+                  Bonne exploration sur My Space !
                 </p>
               </>
             )}
@@ -178,16 +178,16 @@ export default function NotificationDetail(): JSX.Element {
               {notif.type === 'announcement' ? (
                 <>
                   <img
-                    alt='Inspiration'
+                    alt='My Space'
                     className='h-4 w-4 object-contain'
                     src='/LogoSite.png'
                   />
-                  <span>Envoyé par l'équipe Inspiration Inc.</span>
+                  <span>Envoyé par l'équipe My Space Inc.</span>
                 </>
               ) : (
                 <>
                   <img
-                    alt='Inspiration'
+                    alt='My Space'
                     className='h-4 w-4 object-contain'
                     src='/LogoSite.png'
                   />
