@@ -20,6 +20,15 @@ const MAP_STYLE = 'mapbox://styles/mapbox/standard';
 /* Zoom rapproché autorisé pour explorer le 3D, sans aller jusqu'au bâtiment. */
 const MAX_ZOOM = 18;
 
+/* Mapbox trace le globe avec un rayon de `worldSize / (2π)` pixels, où
+   `worldSize = 512 * 2^zoom`. À faible zoom, la planète est donc plus petite
+   que la fenêtre et laisse du vide (surtout à droite). On calcule le zoom
+   nécessaire pour que le globe couvre toute la zone, coins compris, à partir
+   de la diagonale du conteneur. */
+const TILE_SIZE = 512;
+const MIN_FILL_ZOOM = 1.6;
+const MAX_FILL_ZOOM = 4.5;
+
 /* En dessous, on reste au niveau pays : pas de nom de lieu affiché. */
 const PLACE_ZOOM = 5;
 
@@ -48,6 +57,15 @@ type WeatherResponse = {
     wind_speed_10m?: number;
   };
 };
+
+/** Zoom minimal pour que le globe remplisse entièrement le cadre. */
+function globeFillZoom(width: number, height: number): number {
+  if (width <= 0 || height <= 0) return MIN_FILL_ZOOM;
+
+  const zoom = Math.log2((Math.hypot(width, height) * Math.PI) / TILE_SIZE);
+
+  return Math.min(Math.max(zoom, MIN_FILL_ZOOM), MAX_FILL_ZOOM);
+}
 
 function weatherIcon(code: number): IconName {
   if (code === 0) return 'sun';
@@ -173,6 +191,7 @@ export function ExplorerGlobe(): JSX.Element {
   const mapboxRef = useRef<typeof import('mapbox-gl').default | null>(null);
   const infoRequestRef = useRef(0);
   const hasFittedRef = useRef(false);
+  const fillZoomRef = useRef(MIN_FILL_ZOOM);
   const [ready, setReady] = useState(false);
   const { user } = useAuth();
   const [friends, setFriends] = useState<User[]>([]);

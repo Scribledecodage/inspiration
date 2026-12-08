@@ -43,11 +43,18 @@ export function MainLayout({ children }: LayoutProps): JSX.Element {
   const { asPath } = useRouter();
   const currentPath = asPath.split(/[?#]/, 1)[0];
   const showFeedAside = currentPath === '/home' || currentPath === '/people';
+  /* La carte de Découverte profite de toute la largeur de l'écran : on lève
+     le plafond de 1440 px uniquement pour cette page. */
+  const isFullWidth = currentPath === '/decouverte';
 
   return (
     <div className='flex w-full justify-center gap-0 lg:gap-4'>
       <WindowContextProvider>
-        <div className='flex min-h-[100dvh] w-full max-w-[1440px] gap-0 lg:gap-4'>
+        <div
+          className={`flex min-h-[100dvh] w-full gap-0 lg:gap-4 ${
+            isFullWidth ? 'max-w-none' : 'max-w-[1440px]'
+          }`}
+        >
           <Sidebar />
           <SWRConfig value={{ fetcher: fetchJSON }}>
             <div className='flex min-w-0 flex-1 justify-center gap-0 overflow-x-clip lg:gap-4'>
